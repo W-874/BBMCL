@@ -285,31 +285,20 @@
   }
 
   function refreshAiStatus() {
-    const provider = ($('#fxAiProvider') && $('#fxAiProvider').value) || 'minimax';
-    const model = $('#fxAiModel');
-    if (model) {
-      if (state.settings.aiApiKey) {
-        model.textContent = state.settings.aiModel || 'deepseek-chat';
-      } else {
-        model.textContent = provider === 'minimax' ? '豆包 · 免费' : 'DeepSeek · 付费';
-      }
-    }
-    const keyHint = $('#fxAiHint');
-    if (keyHint) {
-      if (state.settings.aiApiKey) {
-        keyHint.textContent = '正在使用你自己的 API Key（' + state.settings.aiApiKey.slice(0, 6) + '…），只存在本机。清空输入框再点「保存 Key」可切回公共 Key。';
-      } else {
-        keyHint.textContent = provider === 'minimax'
-          ? '豆包（MiniMax）免费使用，无需付费权限。也可以填入自己的 Key 覆盖公共 Key（选填，只保存在本机）。'
-          : 'DeepSeek 需开通付费权限。也可以填入自己的 Key 覆盖公共 Key（选填，只保存在本机）。';
-      }
-    }
+    const s = state.settings;
+    $('#fxAiEnabled').checked = s.aiEnabled;
+    $('#fxAiEndpoint').value = s.aiBaseUrl || '';
+    $('#fxAiModel').value = s.aiModel || '';
+    $('#fxAiKey').value = s.aiApiKey || '';
+    const preset = $('#fxAiProvider');
+    preset.value = [...preset.options].some(o => o.value === s.aiBaseUrl) ? s.aiBaseUrl : '';
+    $('#fxAiSend').disabled = $('#fxAiCrash').disabled = !s.aiEnabled;
   }
 
   async function sendAi(text) {
     const content = String(text || '').trim();
     if (!content) return;
-    const provider = ($('#fxAiProvider') && $('#fxAiProvider').value) || 'minimax';
+    if (!state.settings.aiEnabled) return toast('请先配置并启用 AI');
     appendMsg('user', content);
     state.aiHistory.push({ role: 'user', content });
     const btn = $('#fxAiSend');
@@ -320,7 +309,7 @@
     $('#fxAiLog').appendChild(thinking);
     $('#fxAiLog').scrollTop = $('#fxAiLog').scrollHeight;
     try {
-      const res = await bmcl.aiChat({ messages: state.aiHistory.slice(-10), provider });
+      const res = await bmcl.aiChat({ messages: state.aiHistory.slice(-10) });
       thinking.remove();
       appendMsg('bot', res.reply);
       state.aiHistory.push({ role: 'assistant', content: res.reply });
@@ -333,18 +322,18 @@
   }
 
   async function analyzeCrashWithAi() {
-    const provider = ($('#fxAiProvider') && $('#fxAiProvider').value) || 'minimax';
+    if (!state.settings.aiEnabled) return toast('请先配置并启用 AI');
+    if (!window.confirm('将向配置的 AI 接口发送崩溃摘要和游戏日志末尾，可能包含个人信息。继续吗？')) return;
     appendMsg('user', '帮我分析这次崩溃');
     const thinking = document.createElement('div');
     thinking.className = 'fx-msg bot';
     thinking.innerHTML = '<div class="fx-msg-role">BMCL 助手</div><div class="fx-msg-text">正在读取日志并分析…</div>';
     $('#fxAiLog').appendChild(thinking);
     try {
-      const res = await bmcl.aiCrash({ report: state.crashReport || undefined, provider });
+      const res = await bmcl.aiCrash({ report: state.crashReport || undefined });
       thinking.remove();
       appendMsg('bot', res.reply);
-      state.aiHistory.push({ role: 'user', content: res.question });
-      state.aiHistory.push({ role: 'assistant', content: res.reply });
+      // 诊断日志不进入后续聊天上下文。
     } catch (err) {
       thinking.remove();
       appendMsg('bot', err.message, 'err');
@@ -1085,13 +1074,31 @@
       appendMsg('bot', '已清空对话。');
     });
     $('#fxAiCrash').addEventListener('click', analyzeCrashWithAi);
-    $('#fxAiProvider').addEventListener('change', refreshAiStatus);
-    $('#fxAiKeySave').addEventListener('click', async () => {
-      const value = $('#fxAiKey').value.trim();
-      await saveSettings({ aiApiKey: value });
+    const endpoint = $('#fxAiEndpoint');
+    $('#fxAiProvider').addEventListener('change', (e) => {
+      endpoint.value = e.target.value;
       $('#fxAiKey').value = '';
-      toast(value ? '已切换到你的 API Key' : '已清除自定义 Key，改用内置 Key', 'ok');
-      refreshAiStatus();
+      $('#fxAiModel').value = '';
+    });
+    endpoint.addEventListener('input', () => {
+      $('#fxAiProvider').value = '';
+      $('#fxAiKey').value = '';
+    });
+    $('#fxAiKeySave').addEventListener('click', async () => {
+      const patch = {
+        aiEnabled: $('#fxAiEnabled').checked, aiBaseUrl: endpoint.value.trim(),
+        aiModel: $('#fxAiModel').value.trim(), aiApiKey: $('#fxAiKey').value.trim()
+      };
+      if (patch.aiEnabled && (!patch.aiModel || !patch.aiBaseUrl)) return toast('请填写 Endpoint 和 Model', 'error');
+      if (patch.aiBaseUrl !== state.settings.aiBaseUrl) {
+        state.aiHistory = [];
+        $('#fxAiLog').replaceChildren();
+      }
+      try {
+        await saveSettings(patch);
+        refreshAiStatus();
+        toast(patch.aiEnabled ? 'AI 配置已保存' : 'AI 已关闭', 'ok');
+      } catch { toast('配置未保存，请检查接口地址、模型和 Key', 'error'); }
     });
 
     $('#fxMusicSearch').addEventListener('click', searchMusic);

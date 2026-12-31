@@ -1131,7 +1131,9 @@ function registerIpc() {
   });
   ipcMain.handle('settings:save', (e, value) => {
     const current = getSettings();
-    const saved = settingsCore.save(settingsFile(), Object.assign(current, value || {}));
+    Object.assign(current, value || {});
+    if (value?.aiEnabled === true) aiCore.resolveConfig(aiCore.fromSettings(current));
+    const saved = settingsCore.save(settingsFile(), current);
     return saved;
   });
   ipcMain.handle('settings:getVersion', (e, versionId) =>
@@ -1795,45 +1797,19 @@ function registerIpc() {
   });
 
   // ===== 2.3.0 AI 助手 =====
-  ipcMain.handle('ai:chat', (e, payload) => {
-    const s = getSettings();
-    const p = payload || {};
-    return aiCore.chat({
-      apiKey: p.apiKey || s.aiApiKey,
-      model: p.model || s.aiModel,
-      baseUrl: p.baseUrl || s.aiBaseUrl,
-      messages: p.messages,
-      provider: p.provider || 'minimax'
-    });
-  });
-  ipcMain.handle('ai:translate', async (e, payload) => {
-    const s = getSettings();
-    const p = payload || {};
-    return aiCore.translate({
-      text: p.text,
-      target: p.target,
-      apiKey: p.apiKey || s.aiApiKey,
-      model: p.model || s.aiModel,
-      baseUrl: p.baseUrl || s.aiBaseUrl,
-      provider: p.provider || 'minimax'
-    });
-  });
-  ipcMain.handle('ai:crash', async (e, payload) => {
-    const s = getSettings();
-    const p = payload || {};
-    const report = p.report || crashGuard.diagnoseGameDir(instanceDataDir(), { exitCode: p.exitCode });
+  ipcMain.handle('ai:chat', (e, payload) =>
+    aiCore.chat({ ...aiCore.fromSettings(getSettings()), messages: payload?.messages })
+  );
+  ipcMain.handle('ai:translate', (e, payload) =>
+    aiCore.translate({ ...aiCore.fromSettings(getSettings()), text: payload?.text, target: payload?.target })
+  );
+  ipcMain.handle('ai:crash', async (e, payload = {}) => {
+    const config = aiCore.fromSettings(getSettings());
+    aiCore.resolveConfig(config);
+    const report = payload.report || crashGuard.diagnoseGameDir(instanceDataDir(), { exitCode: payload.exitCode });
     const logFile = path.join(instanceDataDir(), 'logs', 'latest.log');
-    const question = aiCore.buildCrashQuestion(Object.assign({}, report, {
-      logTail: crashGuard.readTail(logFile, 120)
-    }));
-    const result = await aiCore.chat({
-      apiKey: s.aiApiKey,
-      model: s.aiModel,
-      baseUrl: s.aiBaseUrl,
-      messages: [{ role: 'user', content: question }],
-      provider: p.provider || 'minimax'
-    });
-    return Object.assign({ question }, result, { report });
+    const question = aiCore.buildCrashQuestion({ ...report, logTail: crashGuard.readTail(logFile, 120) });
+    return aiCore.chat({ ...config, messages: [{ role: 'user', content: question }] });
   });
 
   // ===== 2.3.0 音乐播放器 =====

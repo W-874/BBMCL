@@ -1,22 +1,5 @@
 'use strict';
 
-/**
- * AI 助手：支持 MiniMax（豆包，免费）与 DeepSeek（付费）。
- * 启动器不内置 Key：没有填写自己的 Key 时，会先从官网接口拉取一份公共 Key
- * （放在网站数据库里，可随时更换，不用发新版本），并在内存里缓存 10 分钟。
- * 玩家自己的 Key 只保存在本地 settings.json。
- */
-
-const DEFAULT_BASE = 'https://api.deepseek.com';
-const DEFAULT_MODEL = 'deepseek-chat';
-const MINIMAX_BASE = 'https://api.minimaxi.com/v1';
-const MINIMAX_MODEL = 'MiniMax-M2.7';
-// 公共 Key 的拉取地址（网站上的接口文件）
-const BUILTIN_URL = 'https://fft1145.github.io/bmcl-site/api/ai-key.json';
-const BUILTIN_TTL = 10 * 60 * 1000;
-let builtinCache = null;
-let builtinCacheAt = 0;
-let builtinCacheUrl = '';
 const SYSTEM_PROMPT = [
   '你是 BMCL 启动器内置的 Minecraft 技术助手。',
   '回答要简洁、可执行，优先给出具体步骤，不要长篇大论。',
@@ -32,61 +15,26 @@ function normalizeMessages(input) {
     .map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content.slice(0, 12000) }));
 }
 
-function normalizeBase(url) {
-  return /^https?:\/\//.test(url || '') ? String(url).replace(/\/+$/, '') : DEFAULT_BASE;
+function resolveConfig(options = {}) {
+  if (options.enabled !== true) throw new Error('AI 未启用');
+  const apiKey = String(options.apiKey || '').trim();
+  const model = String(options.model || '').trim();
+  let url;
+  try { url = new URL(options.baseUrl); }
+  catch { throw new Error('请填写 API Endpoint'); }
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (url.username || url.password || url.search || url.hash ||
+      !(url.protocol === 'https:' || (local && url.protocol === 'http:'))) {
+    throw new Error('请使用 HTTPS 或本机 HTTP 接口，地址不能含凭据、参数或片段');
+  }
+  if (!model) throw new Error('请填写 Model');
+  if (!apiKey && !local) throw new Error('请填写自己的 API Key');
+  const baseUrl = url.href.replace(/\/+$/, '').replace(/\/chat\/completions$/, '');
+  return { apiKey, baseUrl, model };
 }
 
-/** 从网站上拉公共 Key，带 10 分钟缓存；失败时回退到过期缓存 */
-async function fetchBuiltin(options = {}) {
-  const url = options.builtinUrl || BUILTIN_URL;
-  const now = Date.now();
-  if (builtinCache && builtinCacheUrl === url && now - builtinCacheAt < BUILTIN_TTL) {
-    return builtinCache;
-  }
-  const fetchImpl = options.fetchImpl || globalThis.fetch;
-  if (typeof fetchImpl !== 'function') throw new Error('当前环境不支持 fetch');
-  const controller = typeof AbortController === 'function' ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
-  try {
-    const res = await fetchImpl(url, controller ? { signal: controller.signal } : {});
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    const apiKey = String((data && data.apiKey) || '').trim();
-    if (!apiKey) throw new Error('接口里没有 apiKey');
-    builtinCache = { apiKey, baseUrl: normalizeBase(data.baseUrl), model: data.model || DEFAULT_MODEL };
-    builtinCacheAt = now;
-    builtinCacheUrl = url;
-    return builtinCache;
-  } catch (err) {
-    if (builtinCache && builtinCacheUrl === url) return builtinCache;
-    throw new Error(
-      '拉取公共 AI Key 失败（' + ((err && err.message) ? err.message : String(err)) +
-      '），请检查网络，或在「实用 → AI 助手」填写自己的 Key'
-    );
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-}
-
-/** 有自定义 Key 用自定义的，没有就从网站拉公共 Key */
-async function resolveConfig(options = {}) {
-  const provider = options.provider || 'minimax';
-  const customKey = String(options.apiKey || '').trim();
-  if (customKey) {
-    return { apiKey: customKey, baseUrl: normalizeBase(options.baseUrl), model: options.model || DEFAULT_MODEL, builtin: false, provider };
-  }
-  if (provider === 'minimax') {
-    // MiniMax（豆包）免费公共 Key
-    return {
-      apiKey: 'sk-cp-JnTM6X8hzI87g9geJPBQlrOqtdeN94e7DnpUAEBMIlqbStLWucrzLfZ8EIP8gQCo4ADG3EbN3jasR7MCAwB5DCWkH6Vj3XpMl0jR5XglKQGAFa6Z9wX1Sb4',
-      baseUrl: MINIMAX_BASE,
-      model: MINIMAX_MODEL,
-      builtin: true,
-      provider: 'minimax'
-    };
-  }
-  const remote = await fetchBuiltin(options);
-  return { apiKey: remote.apiKey, baseUrl: remote.baseUrl, model: remote.model, builtin: true, provider: 'deepseek' };
+function fromSettings(s) {
+  return { enabled: s.aiEnabled, apiKey: s.aiApiKey, model: s.aiModel, baseUrl: s.aiBaseUrl };
 }
 
 async function chat(options = {}) {
@@ -98,60 +46,33 @@ async function chat(options = {}) {
   if (!messages.length) throw new Error('没有可发送的内容');
   const system = options.system ? String(options.system) : SYSTEM_PROMPT;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 90000);
+  let res;
+  let data;
   try {
-    const res = await fetchImpl(base + '/chat/completions', {
+    res = await fetchImpl(base + '/chat/completions', {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + cfg.apiKey
+        ...(cfg.apiKey ? { Authorization: 'Bearer ' + cfg.apiKey } : {})
       },
       body: JSON.stringify({
-        model,
-        messages: [{ role: 'system', content: system }].concat(messages),
-        temperature: 0.3,
-        max_tokens: Number(options.maxTokens) || 1800,
-        stream: false
+        model, messages: [{ role: 'system', content: system }, ...messages],
+        temperature: 0.3, max_tokens: Number(options.maxTokens) || 1800, stream: false
       }),
-      signal: controller.signal
+      signal: AbortSignal.timeout(90000)
     });
-    const text = await res.text();
-    let data = {};
-    try { data = JSON.parse(text); } catch (e) { /* 非 JSON 响应 */ }
-    if (!res.ok) {
-      const msg = (data.error && data.error.message) || ('AI 接口返回 HTTP ' + res.status);
-      if (res.status === 401) {
-        throw new Error(cfg.builtin
-          ? '公共 Key 已失效，请到「实用 → AI 助手」填写自己的 API Key'
-          : 'API Key 无效或已过期');
-      }
-      if (res.status === 402) throw new Error(cfg.provider === 'minimax' ? 'MiniMax 账户余额不足' : 'DeepSeek 账户余额不足');
-      if (res.status === 429) throw new Error('请求太频繁，稍后再试');
-      throw new Error(msg);
-    }
-    const choice = (data.choices && data.choices[0]) || {};
-    const message = choice.message || {};
-    const reply = message.content;
-    if ((!reply || !String(reply).trim()) && choice.finish_reason === 'length') {
-      throw new Error('AI 回答被截断，请把问题缩短后再试');
-    }
-    if (!reply) throw new Error('AI 没有返回内容');
-    // 推理型模型会把思考过程放在 <think> 里，对玩家没有意义
-    const cleaned = String(reply).replace(/<think[\s\S]*?<\/think>/gi, '').trim();
-    return {
-      reply: cleaned || String(reply).trim(),
-      model: data.model || model,
-      builtin: cfg.builtin,
-      provider: cfg.provider,
-      usage: data.usage || null
-    };
+    if (res.ok) data = await res.json();
   } catch (err) {
-    if (err.name === 'AbortError') throw new Error('AI 请求超时，请检查网络');
-    throw err;
-  } finally {
-    clearTimeout(timer);
+    // 不把请求头、服务端正文或底层异常拼入 IPC 错误。
+    throw new Error(err.name === 'TimeoutError' ? 'AI 请求超时' : 'AI 请求失败，请检查接口和响应格式');
   }
+  if (!res.ok) throw new Error('AI 接口返回 HTTP ' + res.status);
+  const choice = data?.choices?.[0];
+  const reply = String(choice?.message?.content || '').replace(/<think[\s\S]*?<\/think>/gi, '').trim();
+  if (!reply && choice?.finish_reason === 'length') throw new Error('AI 回答被截断，请把问题缩短后再试');
+  if (!reply) throw new Error('AI 没有返回内容');
+  return { reply, model };
 }
 
 const TRANSLATE_TARGETS = {
@@ -172,10 +93,7 @@ async function translate(options = {}) {
   const target = TRANSLATE_TARGETS[options.target] || TRANSLATE_TARGETS['zh-CN'];
   const clipped = text.slice(0, Number(options.maxChars) || 6000);
   const res = await chat({
-    apiKey: options.apiKey,
-    baseUrl: options.baseUrl,
-    model: options.model,
-    provider: options.provider,
+    ...options,
     maxTokens: 2400,
     system: [
       '你是 Minecraft 社区资源简介的翻译器。',
@@ -207,20 +125,4 @@ function buildCrashQuestion(diagnosis) {
   return lines.join('\n');
 }
 
-function resetBuiltinCache() {
-  builtinCache = null;
-  builtinCacheAt = 0;
-  builtinCacheUrl = '';
-}
-
-module.exports = {
-  chat,
-  translate,
-  TRANSLATE_TARGETS,
-  buildCrashQuestion,
-  resolveConfig,
-  fetchBuiltin,
-  resetBuiltinCache,
-  BUILTIN_URL,
-  SYSTEM_PROMPT
-};
+module.exports = { chat, translate, buildCrashQuestion, resolveConfig, fromSettings };

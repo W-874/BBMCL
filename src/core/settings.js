@@ -42,9 +42,10 @@ const DEFAULTS = {
   },
   musicVolume: 0.7,
   musicAutoplay: false,
-  aiApiKey: '',              // 选填：自己的 DeepSeek API Key，留空使用内置 Key
-  aiModel: 'deepseek-chat',
-  aiBaseUrl: 'https://api.deepseek.com',
+  aiEnabled: false,
+  aiApiKey: '',
+  aiModel: '',
+  aiBaseUrl: '',
   // ===== 2.6.0 新增 =====
   language: 'auto',          // auto | zh-CN | zh-TW | zh-HK | en-US | en-GB | en-AU | ja-JP | de-DE
   versionSettings: {},       // 每个版本独立的内存 / Java / 玩家名 / 隔离方式
@@ -153,6 +154,7 @@ function normalize(input) {
   out.wallpaper = normalizeWallpaper(out.wallpaper);
   out.musicVolume = clampNumber(out.musicVolume, 0, 1, DEFAULTS.musicVolume);
   out.musicAutoplay = Boolean(out.musicAutoplay);
+  out.aiEnabled = out.aiEnabled === true;
   out.aiApiKey = typeof out.aiApiKey === 'string' ? out.aiApiKey.trim() : '';
   out.aiModel = typeof out.aiModel === 'string' && out.aiModel.trim() ? out.aiModel.trim() : DEFAULTS.aiModel;
   out.aiBaseUrl = typeof out.aiBaseUrl === 'string' && /^https?:\/\//.test(out.aiBaseUrl)

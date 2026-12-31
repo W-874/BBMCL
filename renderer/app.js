@@ -1522,6 +1522,7 @@
   }
 
   async function maybeTranslateDetail() {
+    if (!window.FX?.state.settings?.aiEnabled) return;
     const st = state.modDetail;
     if (!st || !st.detail) return;
     const raw = String(st.detail.body || st.detail.description || '').trim();
