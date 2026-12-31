@@ -18,7 +18,7 @@ const javaScan = require('./java-scan');
 
 const MANIFEST_MIRROR = 'https://bmclapi2.bangbang93.com/mc/game/version_manifest_v2.json';
 const MANIFEST_OFFICIAL = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
-const USER_AGENT = 'fft1145-bmcl-launcher';
+const USER_AGENT = 'BBMCL';
 
 let baseDir = '';
 let getSettings = () => ({});
@@ -111,7 +111,7 @@ function serverDir(version) {
 function buildServerProperties(options = {}) {
   const port = Number(options.port) || 25565;
   return [
-    'motd=' + (options.motd || 'BMCL 服务器'),
+    'motd=' + (options.motd || 'BBMCL 服务器'),
     'server-port=' + port,
     'online-mode=' + (options.onlineMode ? 'true' : 'false'),
     'max-players=' + (Number(options.maxPlayers) || 10),
@@ -341,7 +341,7 @@ async function create(options = {}) {
 
   const script = [
     '@echo off',
-    'title BMCL Server ' + version,
+    'title BBMCL Server ' + version,
     'java -Xms' + memory + 'M -Xmx' + memory + 'M -jar server.jar nogui',
     'pause'
   ].join('\r\n');

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>BMCL</title>
+  <title>BBMCL</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="style-bmcl.css">
   <link rel="stylesheet" href="pcl-skin.css">
@@ -31,8 +31,8 @@
   <!-- ====== 标题栏 ====== -->
   <header class="titlebar">
     <div class="tb-brand">
-      <img class="tb-logo-img bmcl-only" src="../build/icon.png" alt="BMCL">
-      <span class="tb-name">BMCL</span>
+      <img class="tb-logo-img bmcl-only" src="../build/icon.png" alt="BBMCL">
+      <span class="tb-name">BBMCL</span>
       <div class="tb-account bmcl-only" id="tbAccount">
         <img class="tba-avatar" id="tbAvatar" src="../build/icon.png" alt="">
         <span class="tba-name" id="tbPlayerName">未登录</span>
@@ -190,7 +190,7 @@
         </div>
 
         <div class="side-foot">
-          <span id="sideVersion">v2.2.1</span>
+          <span id="sideVersion">…</span>
           <button class="link-btn" data-open="https://github.com/W-874/BBMCL">GitHub</button>
         </div>
       </aside>
@@ -215,7 +215,7 @@
               <div class="dash-model">
                 <div class="model-stage">
                   <div class="model-info">玩家模型已移至「实用」界面</div>
-                  <div class="model-tip">在 BMCL 主题下，模型显示在「实用」页中央</div>
+                  <div class="model-tip">在 BBMCL 主题下，模型显示在「实用」页中央</div>
                 </div>
               </div>
             </article>
@@ -262,7 +262,7 @@
             </article>
           </div>
         </section>
-        <!-- BMCL 模式专属：仪表盘 + 快捷启动 -->
+        <!-- BBMCL 模式专属：仪表盘 + 快捷启动 -->
         <div id="bmclDashboard" class="bmcl-dashboard hidden">
           <div class="bmcl-stats">
             <div class="bmcl-stat">
@@ -708,7 +708,7 @@
               <label class="field field-wide"><span>微软登录应用 ID（Azure 应用的客户端 ID）</span>
                 <input id="setMsClientId" placeholder="Azure 应用的客户端 ID（可选）">
               </label>
-              <div class="diag small"><span class="tip">微软设备登录页显示的应用名由这个 Azure 应用决定，启动器无法伪造。要让页面显示「BMCL」，需要注册一个名为 BMCL 的 Azure 应用，再把它的客户端 ID 填到这里。</span></div>
+              <div class="diag small"><span class="tip">微软设备登录页显示的应用名由这个 Azure 应用决定，启动器无法伪造。要让页面显示「BBMCL」，需要注册一个名为 BBMCL 的 Azure 应用，再把它的客户端 ID 填到这里。</span></div>
             </div>
             <div class="row wrap">
               <button class="btn btn-sm" id="btnCheckNet">检测下载是否被禁止</button>
@@ -750,8 +750,8 @@
                   <div class="tp-bar"><div class="tp-pill tp-pill-on"></div><div class="tp-pill"></div></div>
                   <div class="tp-body"><div class="tp-side"></div><div class="tp-main"></div></div>
                 </div>
-                <div class="theme-name">PCL 经典模式</div>
-                <div class="theme-desc">白蓝配色，贴近 PCL CE 原版</div>
+                <div class="theme-name">经典模式</div>
+                <div class="theme-desc">经典白蓝配色</div>
               </label>
               <label class="theme-card">
                 <input type="radio" name="uiTheme" value="bmcl">
@@ -759,7 +759,7 @@
                   <div class="tp-bar"><div class="tp-pill tp-pill-on"></div><div class="tp-pill"></div></div>
                   <div class="tp-body"><div class="tp-side"></div><div class="tp-main"></div></div>
                 </div>
-                <div class="theme-name">BMCL 官网风格</div>
+                <div class="theme-name">BBMCL 暗色</div>
                 <div class="theme-desc">暗色 + 像素标题 + 蓝色强调，含模型与快捷启动</div>
               </label>
               <label class="theme-card">
@@ -768,7 +768,7 @@
                   <div class="tp-bar"><div class="tp-pill tp-pill-on"></div><div class="tp-pill"></div></div>
                   <div class="tp-body"><div class="tp-side"></div><div class="tp-main"></div></div>
                 </div>
-                <div class="theme-name">BMCL 白色现代</div>
+                <div class="theme-name">BBMCL 白色现代</div>
                 <div class="theme-desc">白底玻璃质感 + 绿色强调，更适合白天与投屏</div>
               </label>
             </div>
@@ -846,9 +846,9 @@
             <div class="diag small" id="crashSettingsResult"></div>
           </div>
           <div class="card bmcl-only">
-            <div class="card-head"><h2>BMCL 专属</h2><span class="hint">额外设置项</span></div>
+            <div class="card-head"><h2>BBMCL 专属</h2><span class="hint">额外设置项</span></div>
             <div class="switch-row">
-              <label class="switch"><input type="checkbox" id="setIntroAnim" checked><span>启动时播放 BMCL 开场动画</span></label>
+              <label class="switch"><input type="checkbox" id="setIntroAnim" checked><span>启动时播放 BBMCL 开场动画</span></label>
               <label class="switch"><input type="checkbox" id="setAutoBackup"><span>退出游戏时自动备份存档</span></label>
             </div>
           </div>
@@ -887,7 +887,7 @@
 
           <div class="card">
             <div class="card-head"><h2>卸载与数据</h2></div>
-            <p class="hint">安装版卸载时会先询问是否删除启动器数据：选「否」会保留 BMCLData，重装后账号、设置和音乐收藏都还在；便携版直接删除 exe 不会动数据目录，可以手动删除，也可以留着重装后继续用。</p>
+            <p class="hint">安装版卸载时会先询问是否删除启动器数据：选「否」会保留 BBMCLData，重装后账号、设置和音乐收藏都还在；便携版直接删除 exe 不会动数据目录，可以手动删除，也可以留着重装后继续用。</p>
             <div class="row wrap">
               <button class="btn btn-sm" id="btnDataOpenLauncher">打开启动器所在目录</button>
             </div>
@@ -897,8 +897,8 @@
         <!-- 关于 -->
         <div class="set-sub" data-subbody="about">
           <div class="card">
-            <div class="card-head"><h2>软件信息</h2><span class="tag" id="updVersion">v2.2.1</span></div>
-            <p class="about">BBMCL 是基于 BMCL 的独立社区分支。请在本分支仓库反馈问题。</p>
+            <div class="card-head"><h2>软件信息</h2><span class="tag" id="updVersion">…</span></div>
+            <p class="about">BBMCL · Better Better Minecraft Launcher<br>A better Better Minecraft Launcher.<br>基于 BMCL 的独立社区分支。上游 © 2026 fft1145。经典界面参考 PCL Community 的 PCL CE 和 PCL.Proto。请在本分支仓库反馈问题。</p>
             <div class="row wrap">
               <button class="btn btn-sm" data-open="https://github.com/W-874/BBMCL">GitHub 仓库</button>
               <button class="btn btn-sm" id="btnOpenPrivacy">本地数据与网络说明</button>
@@ -909,7 +909,7 @@
         <!-- 软件更新 -->
         <div class="set-sub" data-subbody="update">
           <div class="card">
-            <div class="card-head"><h2>软件更新</h2><span class="tag" id="updVersion2">v2.2.1</span></div>
+            <div class="card-head"><h2>软件更新</h2><span class="tag" id="updVersion2">…</span></div>
             <div class="row wrap">
               <button class="btn btn-sm" id="btnCheckUpdate">检查更新</button>
               <button class="btn btn-sm btn-primary hidden" id="btnApplyUpdate">立即更新</button>
@@ -1248,7 +1248,7 @@
           </div>
         </div>
 
-        <!-- BMCL 更多：皮肤 / 账号 / 联机 / 资料 / 备份 -->
+        <!-- BBMCL 更多：皮肤 / 账号 / 联机 / 资料 / 备份 -->
         <div class="bmcl-only" style="margin-top:16px">
           <div class="card glass-card">
             <div class="card-head"><h2>皮肤与账号</h2></div>
@@ -1273,12 +1273,12 @@
       </div>
     </section>
 
-    <!-- ====== BMCL：实用 ====== -->
+    <!-- ====== BBMCL：实用 ====== -->
     <section class="page bmcl-page" id="page-util">
       <div class="ut-wrap">
         <header class="ut-topbar">
           <nav class="ut-tabs">
-            <button class="ut-tab on" data-utab="bmcl">BMCL</button>
+            <button class="ut-tab on" data-utab="bmcl">BBMCL</button>
             <button class="ut-tab" data-utab="last">上次游玩</button>
             <button class="ut-tab" data-utab="fav">我的收藏</button>
           </nav>
@@ -1345,7 +1345,7 @@
       </div>
     </section>
 
-    <!-- ====== BMCL：管理 ====== -->
+    <!-- ====== BBMCL：管理 ====== -->
     <section class="page bmcl-page" id="page-manage">
       <aside class="mg-side">
         <div class="mg-side-head">
@@ -1403,7 +1403,7 @@
       </main>
     </section>
 
-    <!-- ====== BMCL：账号 ====== -->
+    <!-- ====== BBMCL：账号 ====== -->
     <section class="page bmcl-page" id="page-account">
       <div class="ac-wrap">
         <header class="ac-head">

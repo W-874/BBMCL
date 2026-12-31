@@ -46,7 +46,7 @@ function runtimeIndexUrl(source) {
 }
 
 async function fetchJson(url) {
-  const res = await fetch(url, { headers: { 'User-Agent': 'BMCL/2.4.0 (Java Runtime Download)' } });
+  const res = await fetch(url, { headers: { 'User-Agent': 'BBMCL (Java Runtime Download)' } });
   if (!res.ok) throw new Error('请求失败 HTTP ' + res.status);
   return res.json();
 }

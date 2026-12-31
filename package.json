@@ -1,10 +1,10 @@
 {
-  "name": "bmcl-launcher",
-  "productName": "Better MC Launcher",
-  "version": "3.1.6",
-  "description": "BMCL — 基于 PCL2 交互思路的 Minecraft 启动器（fft1145 爱发电项目）",
+  "name": "bbmcl",
+  "productName": "BBMCL",
+  "version": "3.1.6-bbmcl.1",
+  "description": "Better Better Minecraft Launcher",
   "main": "main.js",
-  "author": "fft1145",
+  "author": "BBMCL contributors",
   "license": "Apache-2.0",
   "scripts": {
     "start": "electron .",
@@ -17,8 +17,8 @@
     "resedit": "^3.1.0"
   },
   "build": {
-    "appId": "cn.fft1145.bmcl",
-    "productName": "Better MC Launcher",
+    "appId": "io.github.w-874.bbmcl",
+    "productName": "BBMCL",
     "afterPack": "./scripts/afterpack.js",
     "files": [
       "main.js",
@@ -34,8 +34,16 @@
         "to": "privacy.html"
       },
       {
-        "from": "docs/legal",
-        "to": "legal"
+        "from": "LICENSE",
+        "to": "LICENSE"
+      },
+      {
+        "from": "NOTICE.md",
+        "to": "NOTICE.md"
+      },
+      {
+        "from": "docs/NETWORK.md",
+        "to": "NETWORK.md"
       }
     ],
     "win": {
@@ -57,7 +65,7 @@
       "signAndEditExecutable": false
     },
     "portable": {
-      "artifactName": "Better-MC-Launcher.exe"
+      "artifactName": "BBMCL-Portable-${version}.exe"
     },
     "nsis": {
       "oneClick": false,
@@ -65,11 +73,12 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "BMCL",
-      "artifactName": "BMCL-Setup-${version}.exe",
-      "license": "build/license.rtf",
+      "shortcutName": "BBMCL",
+      "artifactName": "BBMCL-Setup-${version}.exe",
       "include": "build/installer.nsh",
-      "uninstallDisplayName": "BMCL ${version}（Better MC Launcher）"
-    }
-  }
+      "uninstallDisplayName": "BBMCL ${version}"
+    },
+    "copyright": "Copyright 2026 fft1145 and BBMCL contributors"
+  },
+  "repository": "github:W-874/BBMCL"
 }

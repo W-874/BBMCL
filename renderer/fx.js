@@ -1,6 +1,6 @@
 'use strict';
 
-/* ===== BMCL 2.3.0 增强功能：AI / 音乐 / 外观 / 皮肤 / Java ===== */
+/* ===== BBMCL 2.3.0 增强功能：AI / 音乐 / 外观 / 皮肤 / Java ===== */
 
 (function () {
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -90,7 +90,7 @@
     const html = document.documentElement;
     const preset = (state.presets || []).find((p) => p.key === s.themePreset) || { key: 'default' };
     const vars = resolveVars(s.themePreset, s.customTheme);
-    // BMCL 的两种 GUI 模式自带完整皮肤，不能被 PCL 外观预设覆盖成蓝白色
+    // BBMCL 的两种 GUI 模式自带完整皮肤，不能被 PCL 外观预设覆盖成蓝白色
     const bmclTheme = document.body.classList.contains('theme-bmcl') || /^bmcl/.test(s.uiTheme || '');
     if (!bmclTheme && s.themePreset && s.themePreset !== 'default') {
       html.classList.add('fx-themed');
@@ -278,7 +278,7 @@
     if (!log) return;
     const node = document.createElement('div');
     node.className = 'fx-msg ' + (role === 'user' ? 'user' : 'bot') + (extraClass ? ' ' + extraClass : '');
-    node.innerHTML = '<div class="fx-msg-role">' + (role === 'user' ? '我' : 'BMCL 助手') + '</div>' +
+    node.innerHTML = '<div class="fx-msg-role">' + (role === 'user' ? '我' : 'BBMCL 助手') + '</div>' +
       '<div class="fx-msg-text">' + esc(text).replace(/\n/g, '<br>') + '</div>';
     log.appendChild(node);
     log.scrollTop = log.scrollHeight;
@@ -305,7 +305,7 @@
     if (btn) btn.disabled = true;
     const thinking = document.createElement('div');
     thinking.className = 'fx-msg bot';
-    thinking.innerHTML = '<div class="fx-msg-role">BMCL 助手</div><div class="fx-msg-text">正在思考…</div>';
+    thinking.innerHTML = '<div class="fx-msg-role">BBMCL 助手</div><div class="fx-msg-text">正在思考…</div>';
     $('#fxAiLog').appendChild(thinking);
     $('#fxAiLog').scrollTop = $('#fxAiLog').scrollHeight;
     try {
@@ -327,7 +327,7 @@
     appendMsg('user', '帮我分析这次崩溃');
     const thinking = document.createElement('div');
     thinking.className = 'fx-msg bot';
-    thinking.innerHTML = '<div class="fx-msg-role">BMCL 助手</div><div class="fx-msg-text">正在读取日志并分析…</div>';
+    thinking.innerHTML = '<div class="fx-msg-role">BBMCL 助手</div><div class="fx-msg-text">正在读取日志并分析…</div>';
     $('#fxAiLog').appendChild(thinking);
     try {
       const res = await bmcl.aiCrash({ report: state.crashReport || undefined });

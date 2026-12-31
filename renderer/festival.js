@@ -168,7 +168,7 @@
     var title = $('.tb-name');
     if (!title) return;
     title.dataset.festivalOriginal = title.textContent;
-    title.textContent = pick(['BMCL?', 'B M C L', 'BMCL 2.4.0', 'BMCL（真的）']) || 'BMCL?';
+    title.textContent = pick(['BBMCL?', 'B B M C L', 'Better Better', 'BBMCL（真的）']) || 'BBMCL?';
     later(function () {
       if (title.dataset.festivalOriginal) {
         title.textContent = title.dataset.festivalOriginal;
@@ -286,7 +286,7 @@
     banner.innerHTML =
       '<div class="festival-banner-inner">' +
       '<div class="festival-greet" id="festivalGreet"></div>' +
-      '<div class="festival-sub">新春快乐 · BMCL 陪你过年</div>' +
+      '<div class="festival-sub">新春快乐 · BBMCL 陪你过年</div>' +
       (festival && festival.videoUrl
         ? '<button type="button" class="festival-video-btn" id="festivalVideoBtn">看 B 站拜年视频</button>'
         : '') +

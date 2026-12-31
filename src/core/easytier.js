@@ -63,7 +63,7 @@ function findFile(dir, name) {
 
 function request(url, redirects = 0) {
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { headers: { 'User-Agent': 'BMCL' } }, (res) => {
+    const req = https.get(url, { headers: { 'User-Agent': 'BBMCL' } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
         if (redirects >= 5) { reject(new Error('下载重定向次数过多')); return; }

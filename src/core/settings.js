@@ -17,7 +17,7 @@ const DEFAULTS = {
   checkDownloads: false,     // 启动时检测下载是否被禁止
   curseForgeApiKey: '',      // 用户自己的 CurseForge Key
   msClientId: '',            // 留空则使用内置的微软应用 ID
-  uiTheme: 'pcl',            // pcl（PCL CE 经典白蓝）| bmcl（BMCL 官网暗色风格）
+  uiTheme: 'pcl',            // pcl（PCL CE 经典白蓝）| bmcl（BBMCL 官网暗色风格）
 
   // ===== 2.3.0 新增 =====
   javaDirs: [],              // Java 环境目录（只存目录，不存 Java 本体）

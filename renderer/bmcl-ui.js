@@ -1,5 +1,5 @@
 /* ============================================================
-   BMCL 2.2.0 · 界面逻辑（只作用于 BMCL 主题）
+   BBMCL 2.2.0 · 界面逻辑（只作用于 BBMCL 主题）
    - 实用 / 管理 / 下载 / 账号 / 设置 五页交互
    - 账号页与玩家模型状态（未登录不显示模型）
    - 管理页版本 / 存档 / mod / 材质包
@@ -750,7 +750,7 @@
     if ($('#utilHint')) $('#utilHint').textContent = id ? ('当前版本：' + id) : '点击启动将打开「管理 → 版本」';
   }
 
-  /* 启动按钮：BMCL 主题下先跳到「管理 → 版本」 */
+  /* 启动按钮：BBMCL 主题下先跳到「管理 → 版本」 */
   function openManage() {
     var nav = document.querySelector('.nav-btn[data-page="manage"]');
     if (nav) nav.click();

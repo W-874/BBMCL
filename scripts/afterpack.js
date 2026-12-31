@@ -13,7 +13,7 @@ const APP_VERSION = require('../package.json').version;
 
 exports.default = async function afterPack(context) {
   const appOutDir = context.appOutDir;
-  const exeName = (context.packager.appInfo.productFilename || 'Better MC Launcher') + '.exe';
+  const exeName = (context.packager.appInfo.productFilename || 'BBMCL') + '.exe';
   const exePath = path.join(appOutDir, exeName);
   if (!fs.existsSync(exePath)) {
     console.warn('[afterpack] 找不到 exe：' + exePath);
@@ -29,17 +29,18 @@ exports.default = async function afterPack(context) {
     const info = versionInfos[0];
     const lang = { lang: 1033, codepage: 1200 };
     info.setStringValues(lang, {
-      ProductName: 'BMCL',
-      FileDescription: 'BMCL - Better MC Launcher',
-      CompanyName: 'fft1145',
+      ProductName: 'BBMCL',
+      FileDescription: 'BBMCL - Better Better Minecraft Launcher',
+      CompanyName: 'BBMCL contributors',
       LegalCopyright: 'Copyright (C) 2026 fft1145',
-      OriginalFilename: 'Better-MC-Launcher.exe',
-      InternalName: 'BMCL',
+      OriginalFilename: 'BBMCL.exe',
+      InternalName: 'BBMCL',
       FileVersion: APP_VERSION,
       ProductVersion: APP_VERSION
     }, true);
-    info.setFileVersion(APP_VERSION);
-    info.setProductVersion(APP_VERSION);
+    const numeric = APP_VERSION.replace('-bbmcl.', '.');
+    info.setFileVersion(numeric);
+    info.setProductVersion(numeric);
     info.outputToResourceEntries(res.entries);
   }
 

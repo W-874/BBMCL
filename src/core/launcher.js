@@ -143,8 +143,8 @@ function buildJvmArgs(options) {
   const versionJson = options.versionJson || {};
   const ctx = options.ctx || detectContext();
   const memoryMB = Math.max(512, Number(options.memoryMB) || 2048);
-  const launcherName = options.launcherName || 'fft1145';
-  const launcherVersion = options.launcherVersion || '1.0.0';
+  const launcherName = options.launcherName || 'BBMCL';
+  const launcherVersion = options.launcherVersion || require('../../package.json').version;
   const classpath = options.classpath || '';
   const nativesDir = options.nativesDir || '';
   const values = {

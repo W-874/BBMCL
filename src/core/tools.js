@@ -237,12 +237,12 @@ async function createShortcut(appDir, exePath) {
   if (!isDirectory(desktop)) throw new Error('找不到桌面目录');
   const target = exePath || process.execPath;
   if (process.platform === 'win32') {
-    const url = path.join(desktop, 'BMCL.lnk');
+    const url = path.join(desktop, 'BBMCL.lnk');
     const script = `Set WshShell = CreateObject("WScript.Shell")
 Set oShellLink = WshShell.CreateShortcut("${url.replace(/\\/g, '\\\\')}")
 oShellLink.TargetPath = "${target.replace(/\\/g, '\\\\')}"
 oShellLink.WorkingDirectory = "${path.dirname(target).replace(/\\/g, '\\\\')}"
-oShellLink.Description = "BMCL 启动器"
+oShellLink.Description = "BBMCL 启动器"
 oShellLink.Save`;
     const vbs = path.join(os.tmpdir(), 'bmcl-shortcut.vbs');
     fs.writeFileSync(vbs, script, 'utf8');
@@ -251,10 +251,10 @@ oShellLink.Save`;
     });
     return { path: url };
   }
-  const desktopFile = path.join(desktop, 'BMCL.desktop');
+  const desktopFile = path.join(desktop, 'BBMCL.desktop');
   const content = `[Desktop Entry]
 Type=Application
-Name=BMCL
+Name=BBMCL
 Exec="${target}"
 Icon=${path.join(appDir, 'build', 'icon.png')}
 Terminal=false
@@ -270,7 +270,7 @@ async function downloadFile(url, destPath, options = {}) {
   if (!url || !/^https?:\/\//.test(String(url))) throw new Error('下载地址无效，必须以 http(s):// 开头');
   await ensureDir(path.dirname(destPath));
   const headers = Object.assign({
-    'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) BMCL/3.1'
+    'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) BBMCL'
   }, options.headers || {});
   const res = await fetchImpl(url, { headers, redirect: 'follow' });
   if (!res.ok) {
@@ -328,7 +328,7 @@ async function downloadSkin(playerName, destPath) {
 
 // ===== Modrinth =====
 const MODRINTH_API = 'https://api.modrinth.com/v2';
-const MODRINTH_HEADERS = { 'User-Agent': 'fft1145-bmcl/1.0 (github.com/fft1145/BMCL)' };
+const MODRINTH_HEADERS = { 'User-Agent': 'BBMCL (github.com/W-874/BBMCL)' };
 
 // Modrinth 支持的 project_type：mod / modpack / resourcepack / shader / datapack
 // 没有 world（世界/存档）类型，遇到 world 时去掉 project_type 限定改为全库搜索

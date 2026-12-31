@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * BMCL 启动器主进程。
+ * BBMCL 启动器主进程。
  * 所有业务逻辑放在 src/core 下的纯模块，这里只负责窗口、IPC 与进程管理。
  */
 
@@ -37,7 +37,7 @@ const themesCore = require('./src/core/themes');
 const skinStore = require('./src/core/skin-store');
 const seasonal = require('./src/core/seasonal');
 
-const APP_NAME = 'BMCL';
+const APP_NAME = 'BBMCL';
 const APP_VERSION = require('./package.json').version;
 const WEBSITE = 'https://github.com/W-874/BBMCL';
 
@@ -177,7 +177,7 @@ function send(channel, payload) {
 
 function onlineUsername() {
   const account = accounts.getActiveAccount(userData());
-  return (account && account.name) || getSettings().playerName || 'BMCL';
+  return (account && account.name) || getSettings().playerName || 'BBMCL';
 }
 
 function machineId() {
@@ -368,7 +368,7 @@ async function fetchText(url, timeoutMs) {
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs || 20000) : null;
   try {
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'fft1145-bmcl-launcher' },
+      headers: { 'User-Agent': 'BBMCL' },
       signal: controller ? controller.signal : undefined
     });
     if (!res.ok) throw new Error('请求失败 HTTP ' + res.status + ' · ' + url);
@@ -571,7 +571,7 @@ async function fetchJson(url, timeoutMs) {
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs || 20000) : null;
   try {
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'fft1145-bmcl-launcher' },
+      headers: { 'User-Agent': 'BBMCL' },
       signal: controller ? controller.signal : undefined
     });
     if (!res.ok) throw new Error('请求失败 HTTP ' + res.status + ' · ' + url);
@@ -988,7 +988,7 @@ async function applyUpdate() {
   return { redirected: true, url: release.htmlUrl };
 }
 
-/** 启动画面：显示 BMCL 商标与加载进度 */
+/** 启动画面：显示 BBMCL 商标与加载进度 */
 function createSplash() {
   if (process.argv.includes('--no-splash')) return;
   splashStartedAt = Date.now();
@@ -1234,7 +1234,7 @@ function registerIpc() {
   });
   ipcMain.handle('bedrock:latest', () => bedrock.fetchLatest());
   ipcMain.handle('bedrock:downloadsDir', () => {
-    const dir = path.join(app.getPath('downloads'), 'BMCL-基岩版');
+    const dir = path.join(app.getPath('downloads'), 'BBMCL-基岩版');
     fs.mkdirSync(dir, { recursive: true });
     return dir;
   });

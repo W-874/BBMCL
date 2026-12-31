@@ -20,7 +20,7 @@ const API_VERSION = '/20160918';
 const INSTANCE_NAME = 'bmcl-server';
 const VCN_NAME = 'bmcl-vcn';
 const SUBNET_NAME = 'bmcl-subnet';
-const USER_AGENT = 'fft1145-bmcl-launcher';
+const USER_AGENT = 'BBMCL';
 
 /** 支持开服的常用区域（Always Free 额度在账号的「主区域」生效，请选注册时的区域） */
 const REGIONS = [
@@ -551,7 +551,7 @@ function assertVersion(version) {
 function buildServerProperties(options) {
   const port = Number(options.port) || 25565;
   return [
-    'motd=' + (options.motd || 'BMCL Oracle Server'),
+    'motd=' + (options.motd || 'BBMCL Oracle Server'),
     'server-port=' + port,
     'online-mode=' + (options.onlineMode ? 'true' : 'false'),
     'max-players=' + (Number(options.maxPlayers) || 20),
@@ -627,7 +627,7 @@ if command -v ufw >/dev/null 2>&1; then ufw allow ${port}/tcp || true; fi
 
 cat > /etc/systemd/system/mc.service <<SERVICE
 [Unit]
-Description=BMCL Minecraft Server (${version})
+Description=BBMCL Minecraft Server (${version})
 After=network-online.target
 Wants=network-online.target
 

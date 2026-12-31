@@ -8,7 +8,7 @@ test('默认 server.properties 写入端口与正版验证', () => {
   const text = server.buildServerProperties({ port: 25566, onlineMode: false });
   assert.match(text, /^server-port=25566$/m);
   assert.match(text, /^online-mode=false$/m);
-  assert.match(text, /^motd=BMCL 服务器$/m);
+  assert.match(text, /^motd=BBMCL 服务器$/m);
 });
 
 test('已存在的配置只更新端口与正版验证，保留其它设置', () => {

@@ -52,7 +52,7 @@
   }
 
   function switchPage(name, sub) {
-    // BMCL 主题没有单独的「实用」入口，主页与启动页合并
+    // BBMCL 主题没有单独的「实用」入口，主页与启动页合并
     const inBmcl = document.body.classList.contains('theme-bmcl');
     if (inBmcl && name === 'launch') name = 'util';
     if (!inBmcl && name === 'util') name = 'launch';
@@ -162,7 +162,7 @@
     if (sel) sel.value = enabled ? 'on' : 'off';
   }
 
-  // BMCL 模式专属仪表盘
+  // BBMCL 模式专属仪表盘
   async function renderBmclDashboard() {
     const mem = $('#bmclMemory');
     if (mem) mem.textContent = (state.settings.memoryMB || 2048) + ' MB';
@@ -958,7 +958,7 @@
       $('#btnDataOpenLauncher').dataset.dir = info.launcherDir || '';
       $('#dataDirMode').textContent = info.portable ? '跟着启动器' : '系统用户目录';
       $('#dataDirHint').textContent = info.portable
-        ? '数据保存在启动器旁边的 BMCLData，移动启动器时数据一起走；卸载时可以选择是否删除。'
+        ? '数据保存在启动器旁边的 BBMCLData，移动启动器时数据一起走；卸载时可以选择是否删除。'
         : '启动器目录不可写，数据放在系统用户目录：' + (info.fallbackDir || info.dir);
       $('#dataTotal').textContent = '共 ' + fmtBytes(info.total);
       list.innerHTML = (info.items || []).map((item) =>
@@ -3075,11 +3075,11 @@
     $('#btnDownloadSkin').addEventListener('click', downloadSkin);
     $('#btnNetTest').addEventListener('click', netTest);
 
-    // BMCL 模式：退出启动器
+    // BBMCL 模式：退出启动器
     const btnQuit = $('#btnQuit');
     if (btnQuit) btnQuit.addEventListener('click', () => { if (bmcl && bmcl.winClose) bmcl.winClose(); });
 
-    // BMCL「更多」页按钮
+    // BBMCL「更多」页按钮
     if ($('#btnSkinMgr')) $('#btnSkinMgr').addEventListener('click', () => switchPage('tools'));
     if ($('#btnAccount')) $('#btnAccount').addEventListener('click', () => {
       switchPage('launch');

@@ -31,27 +31,8 @@ body:not(.theme-bmcl) .titlebar{
   background:#1370f3;border-bottom:none;
 }
 
-/* PCL 字母 Logo（ShapeTitleLogo，白色描边 2.2） */
 body:not(.theme-bmcl) .tb-brand{width:auto;min-width:0;gap:0}
-body:not(.theme-bmcl) .pcl-logo{
-  width:39px;height:17px;display:block;flex:0 0 39px;
-  overflow:visible;
-}
-body:not(.theme-bmcl) .pcl-logo path{
-  fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:square;
-}
-body:not(.theme-bmcl) .tb-logo,
-body:not(.theme-bmcl) .tb-name{display:none}
-/* BMCL 主题下隐藏 PCL 字母 Logo，只显示大写字母 + BMCL 字样 */
-body.theme-bmcl .pcl-logo{display:none}
-
-/* CE 角标：白色 20×18，圆角 5，居中 10px 左边距 */
-body:not(.theme-bmcl) .tb-ce{
-  width:20px;height:18px;margin-left:10px;padding:0;
-  display:flex;align-items:center;justify-content:center;
-  background:#fff;color:#1370f3;border-radius:5px;
-  font-size:8px;font-weight:800;letter-spacing:0;line-height:1;
-}
+body:not(.theme-bmcl) .tb-name{display:inline;color:white}
 
 /* 顶部选项卡：27px 高胶囊，半透明白底，白字 */
 body:not(.theme-bmcl) .tb-nav{
