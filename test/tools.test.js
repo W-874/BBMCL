@@ -210,7 +210,7 @@ test('curseForgeFileUrl 在无 downloadUrl 时按 CDN 规则拼接', () => {
 test('curseForgeSearch 遇到 403 提示填写自己的 Key', async () => {
   const fetchImpl = async () => ({ ok: false, status: 403 });
   await assert.rejects(
-    () => tools.curseForgeSearch('', { fetchImpl }),
+    () => tools.curseForgeSearch('', { apiKey: 'test-key', fetchImpl }),
     /API Key 无效/
   );
 });
@@ -224,7 +224,7 @@ test('searchProjects 默认使用 CurseForge，可切换 Modrinth', async () => 
     }
     return { ok: true, json: async () => ({ hits: [{ project_id: 'p', title: 'P', downloads: 7 }] }) };
   };
-  const cf = await tools.searchProjects('', { fetchImpl });
+  const cf = await tools.searchProjects('', { apiKey: 'test-key', fetchImpl });
   assert.strictEqual(cf[0].source, 'curseforge');
   const mr = await tools.searchProjects('', { source: 'modrinth', fetchImpl });
   assert.strictEqual(mr[0].source, 'modrinth');

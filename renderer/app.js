@@ -107,7 +107,7 @@
     const av = $('#playerAvatar');
     if (av) {
       av.onerror = () => { av.onerror = null; av.src = '../build/icon.png'; };
-      av.src = 'https://mc-heads.net/avatar/' + encodeURIComponent(name || 'fft1145') + '/96';
+      av.src = '../build/icon.png';
     }
     if (window.PlayerPreview) window.PlayerPreview.refresh();
   }
@@ -121,7 +121,7 @@
 
   function syncAccountCard() {
     const acc = state.activeAccount;
-    const name = (acc && acc.name) || state.settings.playerName || 'fft1145';
+    const name = (acc && acc.name) || state.settings.playerName || 'Player';
     $('#topAccount').textContent = name;
     const tag = document.querySelector('.player-tag');
     if (tag) {
@@ -875,7 +875,7 @@
   // ===== 设置 =====
   async function saveSettings() {
     const payload = {
-      playerName: $('#setPlayer').value.trim() || 'fft1145',
+      playerName: $('#setPlayer').value.trim() || 'Player',
       memoryMB: Number($('#setMemory').value) || 2048,
       javaPath: $('#setJava').value.trim(),
       source: $('#setSource').value,
@@ -1047,7 +1047,6 @@
     state.activeAccount = state.accounts.find((a) => a.id === data.active) || state.accounts[0] || null;
     renderAccountList();
     syncAccountCard();
-    syncLoginWall();
     document.dispatchEvent(new CustomEvent('bmcl:accounts'));
   }
 
@@ -1092,109 +1091,6 @@
     await bmcl.removeAccount(id);
     await refreshAccounts();
     toast('账号已删除', 'ok');
-  }
-
-  // ===== 首次使用登录墙：登录启动器账号（不是 Minecraft 账号） =====
-  const LW_API = 'https://bmcl26.traesite.cn/api';
-  let lwMode = 'login';
-
-  function launcherToken() {
-    const acc = state.settings && state.settings.launcherAccount;
-    return (acc && acc.token) || '';
-  }
-
-  function syncLoginWall() {
-    const wall = $('#loginWall');
-    if (!wall) return;
-    const need = !launcherToken();
-    wall.classList.toggle('show', need);
-    if (need) {
-      const input = $('#lwUser');
-      if (input) setTimeout(() => input.focus(), 60);
-    }
-  }
-
-  function setLoginWallMode(mode) {
-    lwMode = mode === 'register' ? 'register' : 'login';
-    const register = lwMode === 'register';
-    $('#lwTitle').textContent = register ? '注册 BMCL 启动器账号' : '登录 BMCL 启动器';
-    $('#lwEmailRow').classList.toggle('hidden', !register);
-    $('#lwSubmit').textContent = register ? '注册并登录' : '登录';
-    $('#lwToggle').textContent = register ? '返回登录' : '注册新账号';
-    $('#lwPass').setAttribute('autocomplete', register ? 'new-password' : 'current-password');
-    $('#lwStatus').textContent = '';
-  }
-
-  async function lwApi(path, payload) {
-    const res = await fetch(LW_API + path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.success) throw new Error(data.message || '请求失败（HTTP ' + res.status + '）');
-    return data;
-  }
-
-  function offlineNameFrom(username) {
-    const name = String(username || '').replace(/[^A-Za-z0-9_]/g, '_').slice(0, 16);
-    return name || 'Player';
-  }
-
-  async function loginWallSubmit() {
-    const username = $('#lwUser').value.trim();
-    const password = $('#lwPass').value;
-    const email = $('#lwEmail').value.trim();
-    const status = $('#lwStatus');
-    const btn = $('#lwSubmit');
-    if (!username || !password) { status.textContent = '请填写启动器账号和密码'; return; }
-    if (lwMode === 'register') {
-      if (!email) { status.textContent = '注册需要填写邮箱，用于找回密码'; return; }
-      if (password.length < 6) { status.textContent = '密码至少 6 位'; return; }
-    }
-    if (btn.disabled) return;
-    btn.disabled = true;
-    status.textContent = lwMode === 'register' ? '正在注册…' : '正在登录…';
-    try {
-      let data;
-      if (lwMode === 'register') {
-        data = await lwApi('/auth/register', { username, password, email, phone: '' });
-      } else {
-        const osInfo = await bmcl.getOsInfo().catch(() => ({ platform: 'unknown', version: '' }));
-        const clientIp = await bmcl.getClientIp().catch(() => '');
-        data = await lwApi('/auth/login', {
-          username,
-          password,
-          ip: clientIp,
-          os: osInfo.platform + ' ' + osInfo.version,
-          config: {
-            theme: state.settings.themePreset,
-            language: state.settings.language,
-            memoryMB: state.settings.memoryMB
-          }
-        });
-      }
-      state.settings = await bmcl.saveSettings(Object.assign({}, state.settings, {
-        launcherAccount: {
-          username: data.user.username,
-          token: data.token,
-          premium: data.user.premium,
-          premiumUntil: data.user.premiumUntil
-        }
-      }));
-      // 还没有 Minecraft 账号时，用启动器账号名建一个离线玩家，保证进入后能直接启动
-      if (!state.accounts.length) {
-        try { await bmcl.addAccount(offlineNameFrom(data.user.username)); } catch (_) {}
-      }
-      await refreshAccounts();
-      document.dispatchEvent(new CustomEvent('bmcl:launcher-account'));
-      status.textContent = '登录成功，正在进入…';
-      toast('欢迎，' + data.user.username, 'ok');
-    } catch (err) {
-      status.textContent = (lwMode === 'register' ? '注册失败：' : '登录失败：') + err.message;
-    } finally {
-      btn.disabled = false;
-    }
   }
 
   // ===== 微软正版登录（设备代码流）=====
@@ -2471,7 +2367,7 @@
       el.addEventListener('click', (e) => { e.preventDefault(); bmcl.openExternal(el.dataset.open); });
     });
 
-    // 隐私条款：打开随程序附带的离线副本，失败时由主进程回退到官网页面
+    // 隐私条款：打开随程序附带的离线副本，不访问外部网站
     const privacyBtn = $('#btnOpenPrivacy');
     if (privacyBtn) privacyBtn.addEventListener('click', () => bmcl.openPrivacy());
 
@@ -2709,15 +2605,6 @@
         }
       } catch (err) { toast(err.message, 'error'); }
     });
-    const bpRefreshBtn = $('#bpRefresh');
-    if (bpRefreshBtn) bpRefreshBtn.addEventListener('click', async () => {
-      try {
-        const r = await bmcl.bedrock.refresh();
-        await refreshBedrockDownloads();
-        if (r && r.ok) toast('已同步最新清单，共 ' + r.count + ' 个版本', 'ok');
-        else toast('同步失败，显示本地缓存（' + ((r && r.count) || 0) + ' 个）', 'error');
-      } catch (err) { toast(err.message, 'error'); }
-    });
     const bpLatestLoadBtn = $('#bpLatestLoad');
     if (bpLatestLoadBtn) bpLatestLoadBtn.addEventListener('click', loadBedrockLatest);
     const bpLatestDirBtn = $('#bpLatestDir');
@@ -2739,9 +2626,6 @@
       } catch (err) { toast(err.message, 'error'); }
     });
     refreshBedrock();
-    if (bmcl && bmcl.bedrock && typeof bmcl.bedrock.refresh === 'function') {
-      bmcl.bedrock.refresh().then(() => refreshBedrockDownloads()).catch(() => {});
-    }
     $('#btnStop').addEventListener('click', stopGame);
     $('#btnInstanceSelect').addEventListener('click', async () => {
       switchPage('download');
@@ -2755,29 +2639,6 @@
     $('#btnClearLog').addEventListener('click', () => { $('#gameLog').textContent = ''; });
     $('#btnClearLog2').addEventListener('click', () => { $('#gameLog2').textContent = ''; });
     $('#btnCloseCrash').addEventListener('click', () => { $('#crashBox').hidden = true; });
-    $('#btnNoticeClose').addEventListener('click', () => { $('#noticeCard').classList.add('hidden'); });
-
-    // 历史公告
-    const historyBtn = $('#btnNoticeHistory');
-    if (historyBtn) historyBtn.addEventListener('click', openNoticeHistory);
-    document.querySelectorAll('.ann-history-btn').forEach((btn) => {
-      btn.addEventListener('click', openNoticeHistory);
-    });
-    const historyModal = $('#annHistoryModal');
-    if (historyModal) {
-      historyModal.addEventListener('click', (e) => {
-        if (e.target === historyModal) historyModal.classList.add('hidden');
-      });
-    }
-    if ($('#annHistoryClose')) {
-      $('#annHistoryClose').addEventListener('click', () => $('#annHistoryModal').classList.add('hidden'));
-    }
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && historyModal && !historyModal.classList.contains('hidden')) {
-        historyModal.classList.add('hidden');
-      }
-    });
-
     // 下载页
     $('#btnRefreshVersions').addEventListener('click', loadRemoteVersions);
     $('#dlFilter').addEventListener('input', (e) => renderRemote(e.target.value));
@@ -2885,7 +2746,7 @@
       const quick = e.target.closest('[data-quick]');
       if (quick) {
         const id = quick.dataset.quick;
-        bmcl.saveSettings({ ...state.settings, versionId: id }).then(() => {
+        bmcl.saveSettings({ versionId: id }).then(() => {
           state.settings = Object.assign(state.settings, { versionId: id });
           syncVersionLabel();
           launchGame(id);
@@ -2934,7 +2795,7 @@
         state.settings.uiTheme = r.value;
         applyTheme(r.value);
         try {
-          state.settings = await bmcl.saveSettings({ ...state.settings, uiTheme: r.value });
+          state.settings = await bmcl.saveSettings({ uiTheme: r.value });
         } catch (e) { /* ignore */ }
       });
     });
@@ -2943,7 +2804,7 @@
         const off = e.target.value === 'off';
         applyGlass(!off);
         try {
-          state.settings = await bmcl.saveSettings(Object.assign({}, state.settings, { liquidGlassOff: off }));
+          state.settings = await bmcl.saveSettings({ liquidGlassOff: off });
         } catch (_) { /* 忽略保存失败 */ }
       });
     }
@@ -2972,7 +2833,7 @@
         const value = e.target.value;
         applyLanguage(value);
         try {
-          state.settings = await bmcl.saveSettings(Object.assign({}, state.settings, { language: value }));
+          state.settings = await bmcl.saveSettings({ language: value });
         } catch (_) { /* 忽略 */ }
         toast('界面语言已切换', 'ok');
       });
@@ -2987,13 +2848,6 @@
     $('#btnSwitchAccount').addEventListener('click', () => $('#accountPanel').classList.toggle('hidden'));
     $('#btnAccountClose').addEventListener('click', () => $('#accountPanel').classList.add('hidden'));
     $('#btnAddAccount').addEventListener('click', addAccount);
-    // 首次使用登录墙（启动器账号）
-    $('#lwSubmit').addEventListener('click', loginWallSubmit);
-    $('#lwToggle').addEventListener('click', () => setLoginWallMode(lwMode === 'login' ? 'register' : 'login'));
-    ['#lwUser', '#lwPass', '#lwEmail'].forEach((sel) => {
-      const el = $(sel);
-      if (el) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') loginWallSubmit(); });
-    });
     $('#btnMsLogin').addEventListener('click', startMsLogin);
     $('#btnMsCancel').addEventListener('click', cancelMsLogin);
     $('#btnMsCopy').addEventListener('click', async () => {
@@ -3291,77 +3145,6 @@
     bmcl.ociStatus().then(renderOciStatus).catch(() => {});
     if (bmcl.onAccountsChanged) bmcl.onAccountsChanged(() => { refreshAccounts(); });
     loadOciConfig();
-    loadServerVersions();
-  }
-
-  /** 管理员下发公告：展示最新一条未读公告，全部公告可在「历史公告」里回看。 */
-  async function loadAnnouncements() {
-    const cards = document.querySelectorAll('.ann-card');
-    if (!cards.length || !bmcl || !bmcl.getNotices) return;
-    let notices = [];
-    try {
-      const res = await bmcl.getNotices();
-      notices = (res && res.notices) || [];
-      if (notices.length) {
-        try { localStorage.setItem('bmcl.notices.cache', JSON.stringify(notices)); } catch (_) { /* 忽略 */ }
-      }
-    } catch (_) {
-      try { notices = JSON.parse(localStorage.getItem('bmcl.notices.cache') || '[]'); } catch (_) { notices = []; }
-    }
-    if (!notices.length) return;
-    const visible = notices.filter((n) => n && n.id && !localStorage.getItem('bmcl.notice.' + n.id));
-    if (!visible.length) return;
-    const n = visible[0];
-    cards.forEach((card) => {
-      card.querySelector('.notice-title').textContent = n.title || '公告';
-      const body = card.querySelector('.ann-body');
-      body.innerHTML = '';
-      String(n.body || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean).forEach((line) => {
-        const p = document.createElement('p');
-        p.textContent = line;
-        body.appendChild(p);
-      });
-      const foot = card.querySelector('.ann-foot');
-      foot.textContent = '';
-      if (n.date) foot.textContent = '下发时间：' + n.date + ' · 管理员公告';
-      if (n.url) {
-        const a = document.createElement('a');
-        a.href = n.url;
-        a.target = '_blank';
-        a.rel = 'noopener';
-        a.textContent = ' 查看详情 →';
-        foot.appendChild(a);
-      }
-      card.querySelector('.notice-close').onclick = () => {
-        try { localStorage.setItem('bmcl.notice.' + n.id, '1'); } catch (_) { /* 忽略 */ }
-        cards.forEach((c) => c.classList.add('hidden'));
-      };
-      card.classList.remove('hidden');
-    });
-  }
-
-  /** 历史公告：优先用本次拉取结果，离线时用上次缓存 */
-  function openNoticeHistory() {
-    const modal = $('#annHistoryModal');
-    const list = $('#annHistoryList');
-    if (!modal || !list) return;
-    let notices = [];
-    try { notices = JSON.parse(localStorage.getItem('bmcl.notices.cache') || '[]'); } catch (_) { notices = []; }
-    if (!Array.isArray(notices) || !notices.length) {
-      list.innerHTML = '<p class="ann-history-empty">还没有历史公告。</p>';
-    } else {
-      list.innerHTML = notices.map((n) => {
-        const body = esc(n.body || '').replace(/\r?\n/g, '<br>');
-        const link = /^https?:\/\//i.test(n.url || '')
-          ? '<a href="' + esc(n.url) + '" target="_blank" rel="noopener">查看详情 →</a>'
-          : '';
-        return '<article class="ann-history-item">' +
-          '<h3>' + esc(n.title || '公告') + '</h3>' +
-          (n.date ? '<time>' + esc(n.date) + '</time>' : '') +
-          '<p>' + body + '</p>' + link + '</article>';
-      }).join('');
-    }
-    modal.classList.remove('hidden');
   }
 
   async function boot() {
@@ -3378,7 +3161,6 @@
     setState(false, '未启动');
     bindEvents();
     bindBridgeEvents();
-    loadAnnouncements();
     await refreshInstalled(true);
 
     const preflight = await bmcl.preflight();

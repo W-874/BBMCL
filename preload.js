@@ -13,7 +13,6 @@ contextBridge.exposeInMainWorld('bmcl', {
   openPrivacy: () => ipcRenderer.invoke('shell:openPrivacy'),
   info: () => ipcRenderer.invoke('app:info'),
   preflight: () => ipcRenderer.invoke('preflight'),
-  getNotices: () => ipcRenderer.invoke('notices:fetch'),
   getFestival: () => ipcRenderer.invoke('festival:get'),
 
   // 设置
@@ -49,7 +48,6 @@ contextBridge.exposeInMainWorld('bmcl', {
     importPacks: () => ipcRenderer.invoke('bedrock:import'),
     removeMod: (type, id) => ipcRenderer.invoke('bedrock:remove', type, id),
     downloads: () => ipcRenderer.invoke('bedrock:downloads'),
-    refresh: () => ipcRenderer.invoke('bedrock:refresh'),
     latest: () => ipcRenderer.invoke('bedrock:latest'),
     downloadsDir: () => ipcRenderer.invoke('bedrock:downloadsDir'),
     addDownload: (entry) => ipcRenderer.invoke('bedrock:addDownload', entry),
@@ -187,8 +185,8 @@ contextBridge.exposeInMainWorld('bmcl', {
   skinCapes: () => ipcRenderer.invoke('skin:capes'),
   setCape: (capeId) => ipcRenderer.invoke('skin:setCape', capeId),
   clearCape: () => ipcRenderer.invoke('skin:clearCape'),
-  skinCurrentFile: () => ipcRenderer.invoke('skin:currentFile'),
-  skinCurrentCape: () => ipcRenderer.invoke('skin:currentCape'),
+  skinCurrentFile: (online) => ipcRenderer.invoke('skin:currentFile', online === true),
+  skinCurrentCape: (online) => ipcRenderer.invoke('skin:currentCape', online === true),
   uploadLocalSkin: (variant) => ipcRenderer.invoke('account:skinUploadLocal', variant),
 
   // 事件
@@ -203,7 +201,4 @@ contextBridge.exposeInMainWorld('bmcl', {
   onCustomDownload: (handler) => on('download:custom', handler),
   onOnlineStatus: (handler) => on('online:status', handler),
 
-  // 系统信息（用于启动器账号登录时上报）
-  getOsInfo: () => ipcRenderer.invoke('os:info'),
-  getClientIp: () => ipcRenderer.invoke('client:ip')
 });

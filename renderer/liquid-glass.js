@@ -7,7 +7,7 @@
 (function () {
   const SURFACE = [
     '.card', '.notice-card', '.fx-card', '.version-group', '.dash-card',
-    '.ac-card', '.hm-card', '.map-link', '.ut-list-card', '.ann-dialog',
+    '.ac-card', '.hm-card', '.map-link', '.ut-list-card',
     '.launch-progress', '.festival-card', '.fx-history-card', '.theme-card',
     '.mg-pack-card', '.account-panel', '.mod-item', '.reco-item', '.quick-item',
     '.bmcl-quick-item', '.version-item', '.ap-item'

@@ -20,10 +20,8 @@
     crashReport: null,
     javaRuntimes: null,
     javaDir: '',
-    launcherAccount: null
   };
 
-  const API_BASE = 'https://bmcl26.traesite.cn/api';
 
   function esc(text) {
     return String(text == null ? '' : text)
@@ -164,13 +162,13 @@
     const layer = $('#fxWall');
     if (!layer) return;
     const body = document.body;
-    const valid = wall && wall.path && wall.type !== 'none';
+    const valid = wall && /^(?:[a-z]:[\\/]|\/(?!\/))/i.test(wall.path) && wall.type !== 'none';
     body.classList.toggle('fx-has-wall', Boolean(valid));
     if (!valid) {
       layer.innerHTML = '';
       return;
     }
-    const url = fileUrl(wall.path);
+    const url = fileUrl(wall.path).replace(/#/g, '%23').replace(/\?/g, '%3F');
     const dim = Number(wall.dim) || 0;
     const blur = Number(wall.blur) || 0;
     const filter = blur ? 'filter:blur(' + blur + 'px);transform:scale(1.04)' : '';
@@ -266,7 +264,7 @@
     const viewer = ensureViewer();
     if (!viewer || !bmcl.skinCurrentCape) return;
     try {
-      const cape = await bmcl.skinCurrentCape();
+      const cape = await bmcl.skinCurrentCape(true);
       if (cape && cape.file) await viewer.loadCapeFromURL(fileUrl(cape.file));
       else viewer.clearCape();
     } catch (_) {
@@ -312,12 +310,6 @@
     const content = String(text || '').trim();
     if (!content) return;
     const provider = ($('#fxAiProvider') && $('#fxAiProvider').value) || 'minimax';
-    // 豆包（MiniMax）免费；DeepSeek 无自定义 Key 时需要付费权限
-    if (provider === 'deepseek' && !state.settings.aiApiKey && !requirePremium('增强 AI 助手')) return;
-    const keyInput = $('#fxAiKey');
-    if (keyInput && keyInput.value.trim() && !state.settings.aiApiKey) {
-      await saveSettings({ aiApiKey: keyInput.value.trim() });
-    }
     appendMsg('user', content);
     state.aiHistory.push({ role: 'user', content });
     const btn = $('#fxAiSend');
@@ -342,7 +334,6 @@
 
   async function analyzeCrashWithAi() {
     const provider = ($('#fxAiProvider') && $('#fxAiProvider').value) || 'minimax';
-    if (provider === 'deepseek' && !state.settings.aiApiKey && !requirePremium('增强 AI 助手')) return;
     appendMsg('user', '帮我分析这次崩溃');
     const thinking = document.createElement('div');
     thinking.className = 'fx-msg bot';
@@ -574,253 +565,6 @@
     playTrack((state.trackIndex - 1 + state.tracks.length) % state.tracks.length);
   }
 
-  /* ---------------- 启动器账号 ---------------- */
-  function getToken() {
-    return (state.settings && state.settings.launcherAccount && state.settings.launcherAccount.token) || '';
-  }
-
-  function isPremium() {
-    const acc = state.settings && state.settings.launcherAccount;
-    if (!acc || !acc.premium) return false;
-    if (acc.premiumUntil && new Date(acc.premiumUntil) < new Date()) return false;
-    return true;
-  }
-
-  async function apiRequest(path, options = {}) {
-    const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
-    const token = getToken();
-    if (token) headers.Authorization = 'Bearer ' + token;
-    const res = await fetch(API_BASE + path, Object.assign({}, options, { headers }));
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.success) {
-      throw new Error(data.message || '请求失败（HTTP ' + res.status + '）');
-    }
-    return data;
-  }
-
-  function selectedAccountChannel() {
-    const picked = document.querySelector('input[name="fxAccountChannel"]:checked');
-    return picked ? picked.value : 'email';
-  }
-
-  function syncAccountChannel() {
-    const channel = selectedAccountChannel();
-    $('#fxAccountEmail').classList.toggle('hidden', channel !== 'email');
-    $('#fxAccountPhone').classList.toggle('hidden', channel !== 'phone');
-  }
-
-  async function acceptPrivacyOnce() {
-    if (getToken() || state.settings.privacyAcceptedAt) return;
-    await showPrivacyModal();
-    await saveSettings({ privacyAcceptedAt: new Date().toISOString() });
-  }
-
-  async function accountLogin() {
-    const username = $('#fxAccountUser').value.trim();
-    const password = $('#fxAccountPass').value;
-    const msg = $('#fxAccountMsg');
-    if (!username || !password) { msg.textContent = '请输入用户名和密码'; return; }
-    msg.textContent = '登录中…';
-    try {
-      // 已经登录过的用户不再重复强制阅读条款
-      await acceptPrivacyOnce();
-      // 收集系统信息
-      const osInfo = await bmcl.getOsInfo().catch(() => ({ platform: 'unknown', version: '' }));
-      const clientIp = await bmcl.getClientIp().catch(() => '');
-      const data = await apiRequest('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({
-          username,
-          password,
-          ip: clientIp,
-          os: osInfo.platform + ' ' + osInfo.version,
-          config: {
-            theme: state.settings.themePreset,
-            language: state.settings.language,
-            memoryMB: state.settings.memoryMB
-          }
-        })
-      });
-      await saveSettings({ launcherAccount: { username: data.user.username, token: data.token, premium: data.user.premium, premiumUntil: data.user.premiumUntil } });
-      msg.textContent = '';
-      renderAccount();
-      toast('登录成功', 'ok');
-    } catch (err) {
-      msg.textContent = err.message;
-    }
-  }
-
-  async function accountRegister() {
-    const username = $('#fxAccountUser').value.trim();
-    const password = $('#fxAccountPass').value;
-    const channel = selectedAccountChannel();
-    const email = channel === 'email' ? $('#fxAccountEmail').value.trim() : '';
-    const phone = channel === 'phone' ? $('#fxAccountPhone').value.trim() : '';
-    const msg = $('#fxAccountMsg');
-    if (!username || !password) { msg.textContent = '请输入用户名和密码'; return; }
-    if (channel === 'email' && !email) { msg.textContent = '请填写邮箱，用于找回密码'; return; }
-    if (channel === 'phone' && !phone) { msg.textContent = '请填写手机号，用于找回密码'; return; }
-    msg.textContent = '注册中…';
-    try {
-      // 手机号注册视为已完成验证，不再强制阅读条款
-      if (channel === 'email') {
-        await acceptPrivacyOnce();
-      } else {
-        await saveSettings({ privacyAcceptedAt: new Date().toISOString() });
-      }
-      const data = await apiRequest('/auth/register', { method: 'POST', body: JSON.stringify({ username, password, email, phone }) });
-      await saveSettings({ launcherAccount: { username: data.user.username, token: data.token, premium: data.user.premium, premiumUntil: data.user.premiumUntil } });
-      msg.textContent = '';
-      renderAccount();
-      toast('注册成功，已自动登录', 'ok');
-    } catch (err) {
-      msg.textContent = err.message;
-    }
-  }
-
-  function accountShowReset(show) {
-    $('#fxAccountLoginCard').classList.toggle('hidden', show);
-    $('#fxAccountResetCard').classList.toggle('hidden', !show);
-    if (show && !$('#fxResetUser').value) {
-      $('#fxResetUser').value = $('#fxAccountUser').value.trim();
-    }
-  }
-
-  async function resetSendCode() {
-    const username = $('#fxResetUser').value.trim();
-    const msg = $('#fxResetSendMsg');
-    if (!username) { msg.textContent = '请输入启动器账号'; return; }
-    msg.textContent = '正在发送…';
-    try {
-      const data = await apiRequest('/auth/forgot-password', {
-        method: 'POST',
-        body: JSON.stringify({ username })
-      });
-      msg.textContent = data.message + (data.masked ? '（' + data.masked + '）' : '');
-    } catch (err) {
-      msg.textContent = err.message;
-    }
-  }
-
-  async function resetSubmit() {
-    const username = $('#fxResetUser').value.trim();
-    const code = $('#fxResetCode').value.trim();
-    const password = $('#fxResetPass').value;
-    const msg = $('#fxResetMsg');
-    if (!username) { msg.textContent = '请输入启动器账号'; return; }
-    if (!/^\d{6}$/.test(code)) { msg.textContent = '请输入 6 位验证码'; return; }
-    if (password.length < 6) { msg.textContent = '新密码至少 6 位'; return; }
-    msg.textContent = '正在重置…';
-    try {
-      const data = await apiRequest('/auth/reset-password', {
-        method: 'POST',
-        body: JSON.stringify({ username, code, password })
-      });
-      msg.textContent = '';
-      $('#fxResetCode').value = '';
-      $('#fxResetPass').value = '';
-      $('#fxResetSendMsg').textContent = '';
-      $('#fxAccountUser').value = username;
-      $('#fxAccountPass').value = '';
-      accountShowReset(false);
-      $('#fxAccountMsg').textContent = data.message || '密码已重置，请使用新密码登录';
-      toast('密码已重置，请重新登录', 'ok');
-    } catch (err) {
-      msg.textContent = err.message;
-    }
-  }
-
-  async function accountRefresh() {
-    if (!getToken()) { toast('请先登录', 'error'); return; }
-    try {
-      const data = await apiRequest('/auth/profile');
-      await saveSettings({ launcherAccount: Object.assign({}, state.settings.launcherAccount, { premium: data.user.premium, premiumUntil: data.user.premiumUntil }) });
-      renderAccount();
-      applyPremiumGates();
-      toast('权限已刷新', 'ok');
-    } catch (err) {
-      toast('刷新失败：' + err.message, 'error');
-    }
-  }
-
-  async function accountLogout() {
-    await saveSettings({ launcherAccount: { username: '', token: '', premium: false, premiumUntil: null } });
-    renderAccount();
-    applyPremiumGates();
-    toast('已退出登录', 'ok');
-  }
-
-  async function paymentSubmit() {
-    const orderId = $('#fxPaymentOrder').value.trim();
-    const contact = $('#fxPaymentContact').value.trim();
-    const note = $('#fxPaymentNote').value.trim();
-    const msg = $('#fxPaymentMsg');
-    if (!getToken()) { msg.textContent = '请先登录启动器账号'; return; }
-    if (!orderId) { msg.textContent = '请填写订单号'; return; }
-    msg.textContent = '提交中…';
-    try {
-      await apiRequest('/payment/submit', { method: 'POST', body: JSON.stringify({ orderId, contact, note, amount: 5 }) });
-      msg.textContent = '提交成功，请等待管理员审核';
-      $('#fxPaymentOrder').value = '';
-      $('#fxPaymentNote').value = '';
-    } catch (err) {
-      msg.textContent = err.message;
-    }
-  }
-
-  function renderAccount() {
-    const acc = state.settings && state.settings.launcherAccount;
-    const loggedIn = Boolean(acc && acc.token && acc.username);
-    $('#fxAccountLoginCard').classList.toggle('hidden', loggedIn);
-    $('#fxAccountResetCard').classList.add('hidden');
-    $('#fxAccountProfileCard').classList.toggle('hidden', !loggedIn);
-    if (loggedIn) {
-      $('#fxAccountName').textContent = acc.username;
-      $('#fxAccountPremium').textContent = isPremium() ? '已开通' : '未开通';
-      $('#fxAccountPremium').style.color = isPremium() ? '#22c55e' : '#ef4444';
-      $('#fxAccountExpire').textContent = acc.premiumUntil ? '有效期至：' + new Date(acc.premiumUntil).toLocaleDateString('zh-CN') : '';
-    }
-  }
-
-  function requirePremium(featureName) {
-    if (isPremium()) return true;
-    toast('「' + featureName + '」需要开通付费权限，请前往「增强 → 启动器账号」了解详情', 'error');
-    window.bmclOpenFxTab('account');
-    return false;
-  }
-
-  function applyPremiumGates() {
-    const premium = isPremium();
-    const wallCard = $('#fxWallPick').closest('.fx-card');
-    if (wallCard) {
-      wallCard.classList.toggle('fx-locked', !premium);
-      let lock = wallCard.querySelector('.fx-lock-tip');
-      if (!premium && !lock) {
-        lock = document.createElement('p');
-        lock.className = 'fx-hint fx-lock-tip';
-        lock.style.color = '#ef4444';
-        lock.textContent = '🔒 付费功能：开通后可使用自定义动态背景';
-        wallCard.insertBefore(lock, wallCard.querySelector('.fx-row'));
-      } else if (premium && lock) {
-        lock.remove();
-      }
-    }
-    const aiPane = $('.fx-pane[data-fxpane="ai"]');
-    if (aiPane) {
-      aiPane.classList.toggle('fx-locked', !premium);
-      let lock = aiPane.querySelector('.fx-ai-lock');
-      if (!premium && !lock) {
-        lock = document.createElement('div');
-        lock.className = 'fx-card fx-ai-lock';
-        lock.style.borderColor = '#ef4444';
-        lock.innerHTML = '<div class="fx-card-title">🔒 增强 AI 助手为付费功能</div><p class="fx-hint">当前使用公共免费 API 的增强 AI 助手需要开通付费权限。你仍可在「实用 → AI 助手」中使用自己的 API Key。</p><button class="fx-btn fx-btn-primary" onclick="window.bmclOpenFxTab(\'account\')">前往开通</button>';
-        aiPane.insertBefore(lock, aiPane.firstChild);
-      } else if (premium && lock) {
-        lock.remove();
-      }
-    }
-  }
-
   /* ---------------- 外观面板 ---------------- */
   async function renderLook() {
     const box = $('#fxPresets');
@@ -887,7 +631,7 @@
   /* ---------------- 皮肤面板 ---------------- */
   async function refreshSkinPane() {
     refreshAvatar();
-    const info = await bmcl.skinCurrentFile();
+    const info = await bmcl.skinCurrentFile(true);
     if (info && info.file) {
       loadSkinIntoViewer(info.file);
     } else {
@@ -1403,8 +1147,9 @@
       toast('已恢复默认主题', 'ok');
     });
     $('#fxWallPick').addEventListener('click', async () => {
-      if (!requirePremium('自定义动态背景')) return;
-      const res = await bmcl.pickWallpaper();
+      let res;
+      try { res = await bmcl.pickWallpaper(); }
+      catch (err) { toast(err.message, 'error'); return; }
       if (!res || res.canceled) return;
       state.settings = await bmcl.getSettings();
       applyAppearance();
@@ -1512,35 +1257,7 @@
       btn.addEventListener('click', () => {
         refreshAvatar();
         renderLook();
-        renderAccount();
-        applyPremiumGates();
       });
-    });
-
-    $('#fxAccountLogin').addEventListener('click', accountLogin);
-    $('#fxAccountRegister').addEventListener('click', accountRegister);
-    $('#fxAccountForgot').addEventListener('click', () => accountShowReset(true));
-    $('#fxResetBack').addEventListener('click', () => accountShowReset(false));
-    $('#fxResetSend').addEventListener('click', resetSendCode);
-    $('#fxResetSubmit').addEventListener('click', resetSubmit);
-    $$('input[name="fxAccountChannel"]').forEach((radio) => {
-      radio.addEventListener('change', syncAccountChannel);
-    });
-    syncAccountChannel();
-    $('#fxAccountRefresh').addEventListener('click', accountRefresh);
-    $('#fxAccountLogout').addEventListener('click', accountLogout);
-    // 登录墙里完成启动器账号登录后，同步刷新「账号」页状态
-    document.addEventListener('bmcl:launcher-account', async () => {
-      try {
-        state.settings = await bmcl.getSettings();
-      } catch (_) { /* 读取失败时保持原状态 */ }
-      renderAccount();
-      applyPremiumGates();
-    });
-    $('#fxPaymentSubmit').addEventListener('click', paymentSubmit);
-    $('#fxAccountOpenAfdian').addEventListener('click', () => {
-      if (bmcl.openExternal) bmcl.openExternal('https://afdian.com/a/fft1145');
-      else window.open('https://afdian.com/a/fft1145', '_blank');
     });
 
     if (bmcl.onGameCrash) {
@@ -1553,11 +1270,7 @@
       state.settings = await bmcl.getSettings();
     } catch (e) {
       console.error('读取设置失败:', e);
-      state.settings = { themePreset: 'default', customTheme: {}, wallpaper: {}, customCss: '', javaDirs: [], javaList: [], launcherAccount: { username: '', token: '', premium: false, premiumUntil: null } };
-    }
-    // 确保 launcherAccount 始终存在
-    if (!state.settings.launcherAccount) {
-      state.settings.launcherAccount = { username: '', token: '', premium: false, premiumUntil: null };
+      state.settings = { themePreset: "default", customTheme: {}, wallpaper: {}, customCss: "", javaDirs: [], javaList: [] };
     }
     try { state.presets = await bmcl.themePresets(); } catch (e) { state.presets = []; }
     initTabs();
@@ -1565,38 +1278,13 @@
     applyAppearance();
     renderJava();
     refreshAiStatus();
-    renderAccount();
-    applyPremiumGates();
-    // 启动时验证登录状态（检测封禁或 token 失效）
-    validateSession();
     setTimeout(refreshAvatar, 800);
     setTimeout(refreshAvatar, 4000);
-    // 切换页面或登录状态变化后，重新用本地皮肤裁头像，覆盖默认网络头像
+    // 切换页面或登录状态变化后，重新用本地皮肤裁头像，覆盖默认图标
     setInterval(refreshAvatar, 15000);
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.addEventListener('click', () => setTimeout(refreshAvatar, 400));
     });
-  }
-
-  // 启动时验证会话：如果 token 失效或账号被封禁，自动清除登录状态
-  async function validateSession() {
-    const acc = state.settings.launcherAccount;
-    if (!acc || !acc.token || !acc.username) return;
-    try {
-      const data = await apiRequest('/auth/profile');
-      // 更新付费状态
-      await saveSettings({ launcherAccount: Object.assign({}, acc, { premium: data.user.premium, premiumUntil: data.user.premiumUntil }) });
-      renderAccount();
-      applyPremiumGates();
-    } catch (err) {
-      if (err.message.includes('封禁') || err.message.includes('失效') || err.message.includes('不存在')) {
-        // 账号被封禁或 token 失效，清除登录状态
-        await saveSettings({ launcherAccount: { username: '', token: '', premium: false, premiumUntil: null } });
-        renderAccount();
-        applyPremiumGates();
-        toast('登录状态已失效：' + err.message, 'error');
-      }
-    }
   }
 
   if (document.readyState === 'loading') {
@@ -1607,114 +1295,3 @@
 
   window.FX = { applyAppearance, refreshAvatar, showCrashCard, state };
 })();
-
-// ============ 隐私条款强制阅读 ============
-const PRIVACY_PAGES = [
-  {
-    title: '一、账号与数据安全',
-    body: `<p><strong>1. 启动器账号与游戏账号完全隔离</strong></p>
-<p>BMCL 启动器账号仅用于同步付费权限、收藏数据等启动器功能，与您的 Minecraft 游戏账号（包括离线账号、正版账号、第三方登录账号）完全独立。我们绝不会要求您提供 Minecraft 游戏密码，也不会以任何形式存储您的游戏登录凭证。</p>
-<p><strong>2. 账号信息存储</strong></p>
-<p>注册启动器账号时，我们仅收集您设置的用户名和密码（经 SHA-256 哈希处理后存储）。密码不会以明文形式保存，也无法被管理员查看。请勿使用与其他平台相同的密码。</p>
-<p><strong>3. 数据存储位置</strong></p>
-<p>您的启动器账号数据（用户名、密码哈希、付费权限状态、收藏列表等）存储于 GitHub 私有仓库及服务器内存中。我们不会将您的个人信息出售给第三方。</p>
-<p><strong>4. 本地数据</strong></p>
-<p>启动器的设置、游戏版本信息、存档数据等均保存在您的本地设备上，我们不会上传您的本地游戏文件。</p>`
-  },
-  {
-    title: '二、付费服务与单据审核',
-    body: `<p><strong>1. 付费功能</strong></p>
-<p>部分高级功能（如自定义动态背景、增强 AI 助手公共 API 额度）需通过爱发电支付后由管理员人工开通。免费用户始终可以使用启动器的全部基础功能。</p>
-<p><strong>2. 单据提交</strong></p>
-<p>支付完成后，您需要在启动器中提交爱发电订单号、支付截图链接及启动器账号名。这些信息仅用于验证支付真实性并开通对应权限。</p>
-<p><strong>3. 权限开通时效</strong></p>
-<p>管理员审核通过后，付费权限通常立即生效，有效期为 1 年。权限到期后相关功能将恢复为免费状态，您可以再次支付续期。</p>
-<p><strong>4. 退款政策</strong></p>
-<p>由于权限开通为人工操作且涉及虚拟服务，权限开通后原则上不支持退款。如遇特殊情况，请联系管理员协商处理。</p>
-<p><strong>5. 禁止滥用</strong></p>
-<p>禁止通过伪造单据、盗用他人订单号等方式骗取付费权限。一经发现，将永久封禁启动器账号并保留追究法律责任的权利。</p>`
-  },
-  {
-    title: '三、第三方服务与免责声明',
-    body: `<p><strong>1. 音乐播放服务</strong></p>
-<p>启动器内置音乐播放器使用哔哩哔哩（B站）及网易云音乐公开 API 进行搜索与播放。相关音频内容的版权归属原平台及创作者所有。启动器仅提供技术接入，不对第三方 API 的可用性、稳定性及内容合法性负责。</p>
-<p><strong>2. 服务器推荐</strong></p>
-<p>服务器推荐信息来源于"我的世界服务器网"等公开平台。启动器不对推荐服务器的安全性、稳定性及运营行为负责，请您自行判断并谨慎加入。</p>
-<p><strong>3. AI 助手</strong></p>
-<p>增强 AI 助手功能使用 DeepSeek 等第三方大语言模型服务。AI 生成内容仅供参考，不代表 BMCL 官方立场。请勿向 AI 透露个人敏感信息。</p>
-<p><strong>4. 免责声明</strong></p>
-<p>BMCL 启动器为免费开源软件，按"现状"提供，不保证无错误或中断。因使用本软件导致的任何直接或间接损失，开发者不承担赔偿责任。</p>
-<p><strong>5. 条款变更</strong></p>
-<p>我们保留随时更新本条款的权利。重大变更将在启动器及官网公告。继续使用即表示您接受更新后的条款。</p>
-<p style="margin-top:20px;color:var(--fx-accent,#6c5ce7);"><strong>点击"同意并继续"即表示您已完整阅读并同意上述全部条款。</strong></p>`
-  }
-];
-
-let privacyPage = 0;
-let privacyTimer = null;
-let privacyResolve = null;
-
-function showPrivacyModal() {
-  return new Promise((resolve) => {
-    privacyResolve = resolve;
-    privacyPage = 0;
-    const modal = document.getElementById('privacyModal');
-    modal.style.display = 'flex';
-    renderPrivacyPage();
-  });
-}
-
-function renderPrivacyPage() {
-  const content = document.getElementById('privacyContent');
-  const indicator = document.getElementById('privacyPageIndicator');
-  const prevBtn = document.getElementById('privacyPrev');
-  const nextBtn = document.getElementById('privacyNext');
-  const agreeBtn = document.getElementById('privacyAgree');
-  const timerEl = document.getElementById('privacyTimer');
-
-  content.innerHTML = `<h4 style="margin-top:0;color:var(--fx-text,#fff);">${PRIVACY_PAGES[privacyPage].title}</h4>${PRIVACY_PAGES[privacyPage].body}`;
-  indicator.textContent = `第 ${privacyPage + 1} / ${PRIVACY_PAGES.length} 页`;
-  prevBtn.style.display = privacyPage > 0 ? 'inline-block' : 'none';
-  nextBtn.style.display = privacyPage < PRIVACY_PAGES.length - 1 ? 'inline-block' : 'none';
-  agreeBtn.style.display = privacyPage === PRIVACY_PAGES.length - 1 ? 'inline-block' : 'none';
-
-  // 重置倒计时
-  nextBtn.disabled = true;
-  agreeBtn.disabled = true;
-  let seconds = 10;
-  timerEl.textContent = `请阅读 ${seconds} 秒后可继续`;
-  clearInterval(privacyTimer);
-  privacyTimer = setInterval(() => {
-    seconds--;
-    timerEl.textContent = seconds > 0 ? `请阅读 ${seconds} 秒后可继续` : '您已阅读完毕，可以继续';
-    if (seconds <= 0) {
-      clearInterval(privacyTimer);
-      nextBtn.disabled = false;
-      agreeBtn.disabled = false;
-    }
-  }, 1000);
-}
-
-document.getElementById('privacyPrev').addEventListener('click', () => {
-  if (privacyPage > 0) {
-    privacyPage--;
-    renderPrivacyPage();
-  }
-});
-
-document.getElementById('privacyNext').addEventListener('click', () => {
-  if (privacyPage < PRIVACY_PAGES.length - 1) {
-    privacyPage++;
-    renderPrivacyPage();
-  }
-});
-
-document.getElementById('privacyAgree').addEventListener('click', () => {
-  clearInterval(privacyTimer);
-  document.getElementById('privacyModal').style.display = 'none';
-  if (privacyResolve) {
-    privacyResolve(true);
-    privacyResolve = null;
-  }
-});
-

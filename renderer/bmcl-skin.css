@@ -97,12 +97,6 @@ body.theme-bmcl .dash .bar i{display:block;height:100%;border-radius:2px;backgro
   body.theme-bmcl .dash-grid{grid-template-columns:1fr}
 }
 
-/* 公告卡：统一成 BMCL 深蓝配色 */
-body.theme-bmcl .notice-card{
-  background:#121a11;border:1px solid #26331f;border-left:3px solid var(--green);
-}
-body.theme-bmcl .notice-title{color:#6ec24a}
-body.theme-bmcl .notice-card p{color:#a8c39a}
 body.theme-bmcl .notice-foot{color:#75905f}
 
 /* 账号区在 BMCL 主题下更紧凑，给实用功能留出空间 */

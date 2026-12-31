@@ -10,7 +10,6 @@ const path = require('node:path');
 const fs = require('node:fs');
 const fsp = fs.promises;
 const crypto = require('node:crypto');
-const https = require('node:https');
 const { spawn, execFile } = require('node:child_process');
 
 const settingsCore = require('./src/core/settings');
@@ -32,7 +31,6 @@ const serverCore = require('./src/core/server');
 const ociCore = require('./src/core/oci');
 const javaScan = require('./src/core/java-scan');
 const javaDownload = require('./src/core/java-download');
-const admin = require('./src/core/admin');
 const aiCore = require('./src/core/ai');
 const musicCore = require('./src/core/music');
 const themesCore = require('./src/core/themes');
@@ -41,22 +39,17 @@ const seasonal = require('./src/core/seasonal');
 
 const APP_NAME = 'BMCL';
 const APP_VERSION = require('./package.json').version;
-const WEBSITE = 'https://bmcl26.traesite.cn';
-// 管理员下发公告：优先读线上 API（数据库），静态文件仅作兜底
-const NOTICE_URLS = [
-  WEBSITE + '/api/notices',
-  'https://raw.githubusercontent.com/fft1145/BMCL/gh-pages/notices.json'
-];
+const WEBSITE = 'https://github.com/W-874/BBMCL';
 
 // ===== 数据目录：跟随启动器所在目录 =====
-// 便携版与自定义目录安装（比如装在 E 盘）时，账号、设置、皮肤、音乐等数据放在启动器旁边的 BMCLData；
+// 便携版与自定义目录安装（比如装在 E 盘）时，账号、设置、皮肤、音乐等数据放在启动器旁边的 BBMCLData；
 // 装在 Program Files 这类不可写目录时自动回退到系统默认目录，避免因权限问题无法启动。
 const DEFAULT_USER_DATA = app.getPath('userData');
 // 便携版 exe 会解压到临时目录运行，真实所在目录由 electron-builder 写入这个环境变量
 const LAUNCHER_DIR = process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(app.getPath('exe'));
 const DATA_DIR = (() => {
   if (!app.isPackaged) return DEFAULT_USER_DATA;
-  const dir = path.join(LAUNCHER_DIR, 'BMCLData');
+  const dir = path.join(LAUNCHER_DIR, 'BBMCLData');
   try {
     fs.mkdirSync(dir, { recursive: true });
     const probe = path.join(dir, '.write-test');
@@ -68,43 +61,6 @@ const DATA_DIR = (() => {
   }
 })();
 if (DATA_DIR !== DEFAULT_USER_DATA) app.setPath('userData', DATA_DIR);
-
-// 复制旧数据时跳过 Chromium 缓存，只搬真正有用的东西
-const SKIP_MIGRATE = new Set(['Cache', 'Code Cache', 'GPUCache', 'DawnGraphiteCache', 'DawnWebGPUCache', 'ShaderCache', 'blob_storage', 'Crashpad', 'logs', 'update-tmp']);
-function copyDataTree(from, to) {
-  let count = 0;
-  for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
-    if (SKIP_MIGRATE.has(entry.name)) continue;
-    const src = path.join(from, entry.name);
-    const dst = path.join(to, entry.name);
-    if (entry.isDirectory()) {
-      fs.mkdirSync(dst, { recursive: true });
-      count += copyDataTree(src, dst);
-    } else if (entry.isFile()) {
-      // 新目录里已有的文件不覆盖，避免旧数据回灌
-      if (fs.existsSync(dst)) continue;
-      fs.copyFileSync(src, dst);
-      count += 1;
-    }
-  }
-  return count;
-}
-
-/** 把 C 盘旧目录里的数据搬到启动器旁边，搬完删除旧目录（只在启动画面期间执行一次） */
-function migrateOldData() {
-  if (DATA_DIR === DEFAULT_USER_DATA) return 0;
-  if (!fs.existsSync(DEFAULT_USER_DATA)) return 0;
-  try {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    const count = copyDataTree(DEFAULT_USER_DATA, DATA_DIR);
-    fs.rmSync(DEFAULT_USER_DATA, { recursive: true, force: true });
-    console.log('[数据迁移] 已迁移 ' + count + ' 个文件到 ' + DATA_DIR);
-    return count;
-  } catch (err) {
-    console.error('[数据迁移] 失败：' + (err && err.message));
-    return 0;
-  }
-}
 
 let win = null;
 let splash = null;
@@ -163,13 +119,14 @@ function importWallpaper(source) {
   const dir = wallpaperDir();
   fs.mkdirSync(dir, { recursive: true });
   const target = path.join(dir, 'wallpaper' + ext);
-  // 清掉旧背景，避免堆积
+  if (path.resolve(source) === target) return { path: target, type: isVideo ? 'video' : 'image' };
+  fs.copyFileSync(source, target);
+  // 复制成功后才清掉其它格式的旧背景
   for (const file of fs.readdirSync(dir)) {
-    if (file.startsWith('wallpaper')) {
+    if (file.startsWith('wallpaper') && file !== path.basename(target)) {
       try { fs.unlinkSync(path.join(dir, file)); } catch (e) { /* 忽略 */ }
     }
   }
-  fs.copyFileSync(source, target);
   return { path: target, type: isVideo ? 'video' : 'image' };
 }
 
@@ -1087,45 +1044,6 @@ function closeSplash() {
 }
 
 /** 在启动画面上显示一行状态（数据迁移等耗时步骤） */
-function setSplashStage(text) {
-  if (!splash) return;
-  try {
-    splash.webContents.executeJavaScript(
-      'var el=document.getElementById("stage");if(el)el.textContent=' + JSON.stringify(text) + ';'
-    );
-  } catch (e) { /* 启动画面可能已关闭 */ }
-}
-
-let launchReported = false;
-
-/** 每次启动上报 IP 给管理员后端（清单未配置 adminApi 时只写本地日志） */
-function reportLaunchOnce() {
-  if (launchReported) return;
-  launchReported = true;
-  setTimeout(async () => {
-    try {
-      const adminApi = await admin.loadAdminApi();
-      const result = await admin.reportLaunch({
-        adminApi,
-        version: APP_VERSION,
-        userDataDir: userData()
-      });
-      if (!result.banned) return;
-      dialog.showMessageBoxSync({
-        type: 'error',
-        title: '访问已被禁止',
-        message: '你已被管理员禁止使用 BMCL 启动器',
-        detail: '原因：' + (result.reason || '未填写原因') + '\n\n如有疑问，请联系管理员。',
-        buttons: ['确定'],
-        noLink: true
-      });
-      app.quit();
-    } catch (e) {
-      log('启动上报失败：' + e.message, 'warn');
-    }
-  }, 3500);
-}
-
 function createWindow() {
   win = new BrowserWindow({
     width: 1180,
@@ -1161,52 +1079,6 @@ function createWindow() {
   win.on('closed', () => { win = null; });
 }
 
-function httpGetJson(url, redirects) {
-  return new Promise((resolve, reject) => {
-    const req = https.get(url, {
-      headers: { 'User-Agent': 'BMCL/' + APP_VERSION, Accept: 'application/json' },
-      timeout: 6000
-    }, (res) => {
-      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && (redirects || 0) < 3) {
-        res.resume();
-        return resolve(httpGetJson(new URL(res.headers.location, url).toString(), (redirects || 0) + 1));
-      }
-      if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
-      let data = '';
-      res.setEncoding('utf8');
-      res.on('data', (chunk) => { if (data.length < 256 * 1024) data += chunk; });
-      res.on('end', () => {
-        try { resolve(JSON.parse(data)); } catch (err) { reject(err); }
-      });
-    });
-    req.on('timeout', () => req.destroy(new Error('timeout')));
-    req.on('error', reject);
-  });
-}
-
-/** 拉取管理员下发的公告；离线或全部源失败时返回空列表，不阻塞启动。 */
-async function fetchNotices() {
-  for (const url of NOTICE_URLS) {
-    try {
-      const sep = url.includes('?') ? '&' : '?';
-      const data = await httpGetJson(url + sep + 't=' + Date.now());
-      const list = Array.isArray(data) ? data : (data && Array.isArray(data.notices) ? data.notices : null);
-      if (!list) continue;
-      return {
-        notices: list.filter((n) => n && n.title).map((n) => ({
-          id: String(n.id || n.title),
-          title: String(n.title),
-          body: String(n.content || n.body || ''),
-          date: n.createdAt ? new Date(n.createdAt).toLocaleString('zh-CN') : String(n.date || ''),
-          level: ['warning', 'danger'].includes(n.level) ? n.level : 'info',
-          url: typeof n.url === 'string' ? n.url : ''
-        })).slice(0, 20)
-      };
-    } catch (_) { /* 换下一个源 */ }
-  }
-  return { notices: [] };
-}
-
 function registerIpc() {
   ipcMain.handle('app:info', () => ({
     name: APP_NAME,
@@ -1217,7 +1089,6 @@ function registerIpc() {
     systemLocale: app.getSystemLocale ? app.getSystemLocale() : app.getLocale()
   }));
   ipcMain.handle('festival:get', () => seasonal.resolveFestival(getSettings().festivalMode, new Date(), app.getLocale()));
-  ipcMain.handle('notices:fetch', () => fetchNotices());
   ipcMain.handle('preflight', () => preflight());
   ipcMain.handle('settings:get', () => getSettings());
   ipcMain.handle('launcher:dataInfo', () => {
@@ -1260,10 +1131,6 @@ function registerIpc() {
   });
   ipcMain.handle('settings:save', (e, value) => {
     const current = getSettings();
-    // 如果 patch 中没有 launcherAccount，保留当前的，防止意外覆盖
-    if (!value || !Object.prototype.hasOwnProperty.call(value, 'launcherAccount')) {
-      value = Object.assign({}, value, { launcherAccount: current.launcherAccount });
-    }
     const saved = settingsCore.save(settingsFile(), Object.assign(current, value || {}));
     return saved;
   });
@@ -1384,7 +1251,6 @@ function registerIpc() {
   ipcMain.handle('bedrock:import', () => bedrock.pickAndImport());
   ipcMain.handle('bedrock:remove', (e, type, id) => bedrock.removeMod(type, id));
   ipcMain.handle('bedrock:downloads', () => bedrock.listDownloads());
-  ipcMain.handle('bedrock:refresh', () => bedrock.refreshRemote());
   ipcMain.handle('bedrock:addDownload', (e, entry) => bedrock.addDownload(entry));
   ipcMain.handle('bedrock:removeDownload', (e, id) => bedrock.removeDownload(id));
   ipcMain.handle('bedrock:openLink', (e, url) => {
@@ -1424,7 +1290,7 @@ function registerIpc() {
     if (typeof target === 'string' && target) return shell.openPath(target);
     return null;
   });
-  // 打开随程序附带的隐私条款；离线副本缺失时打开官网页面
+  // 打开随程序附带的隐私条款；不依赖在线页面
   ipcMain.handle('shell:openPrivacy', async () => {
     const resources = process.resourcesPath || '';
     const candidates = [
@@ -1439,7 +1305,6 @@ function registerIpc() {
       const error = await shell.openPath(local);
       if (!error) return { local: true, path: local };
     }
-    await shell.openExternal('https://bmcl26.traesite.cn/privacy.html');
     return { local: false };
   });
   ipcMain.handle('window:minimize', () => { if (win && !win.isDestroyed()) win.minimize(); });
@@ -2061,7 +1926,7 @@ function registerIpc() {
     return { ok: true };
   });
   /** 取当前账号皮肤文件（用于本地裁出大头照 / 3D 模型） */
-  ipcMain.handle('skin:currentFile', async () => {
+  ipcMain.handle('skin:currentFile', async (event, online = false) => {
     const account = accounts.getActiveAccount(userData());
     const dir = skinCacheDir();
     fs.mkdirSync(dir, { recursive: true });
@@ -2070,19 +1935,6 @@ function registerIpc() {
     if (account && account.type === 'offline') {
       const local = (account.skins || []).find((skin) => skin && skin.file && fs.existsSync(skin.file));
       if (local) return { file: local.file, source: 'local', name: account.name };
-      // 没有上传过就拉一张默认皮肤，让 3D 预览有模型可显示
-      const safeName = String(account.name || 'steve').replace(/[^A-Za-z0-9_]/g, '_');
-      const cache = path.join(dir, 'offline-' + safeName + '.png');
-      try {
-        const stat = fs.existsSync(cache) ? fs.statSync(cache) : null;
-        if (!stat || Date.now() - stat.mtimeMs > 24 * 60 * 60 * 1000) {
-          const res = await fetch('https://mc-heads.net/skin/' + encodeURIComponent(safeName));
-          if (res.ok) fs.writeFileSync(cache, Buffer.from(await res.arrayBuffer()));
-        }
-      } catch (err) {
-        log('读取默认皮肤失败：' + err.message, 'warn');
-      }
-      if (fs.existsSync(cache)) return { file: cache, source: 'default', name: account.name };
     }
 
     if (account) {
@@ -2094,7 +1946,7 @@ function registerIpc() {
       if (skin && skin.url) {
         try {
           const stat = fs.existsSync(cache) ? fs.statSync(cache) : null;
-          if (!stat || Date.now() - stat.mtimeMs > 6 * 60 * 60 * 1000) {
+          if (online && (!stat || Date.now() - stat.mtimeMs > 6 * 60 * 60 * 1000)) {
             const res = await fetch(skin.url);
             if (res.ok) {
               const buf = Buffer.from(await res.arrayBuffer());
@@ -2116,11 +1968,11 @@ function registerIpc() {
   });
 
   /** 当前正版账号使用中的披风，缓存到本地供 3D 模型贴图 */
-  ipcMain.handle('skin:currentCape', async () => {
+  ipcMain.handle('skin:currentCape', async (event, online = false) => {
     let account = accounts.getActiveAccount(userData());
     if (!account || account.type !== 'microsoft') return null;
-    let capes = [];
-    try {
+    let capes = account.capes || [];
+    if (online) try {
       account = await freshMicrosoftAccount();
       capes = await withMsTokenRetry(account, (acc) => microsoft.listCapes(acc.accessToken));
     } catch (err) {
@@ -2135,7 +1987,7 @@ function registerIpc() {
     const cache = path.join(dir, hash + '.png');
     try {
       const stat = fs.existsSync(cache) ? fs.statSync(cache) : null;
-      if (!stat || Date.now() - stat.mtimeMs > 6 * 60 * 60 * 1000) {
+      if (online && (!stat || Date.now() - stat.mtimeMs > 6 * 60 * 60 * 1000)) {
         const res = await fetch(url);
         if (res.ok) fs.writeFileSync(cache, Buffer.from(await res.arrayBuffer()));
       }
@@ -2146,23 +1998,14 @@ function registerIpc() {
     return { file: cache, url, alias: active.alias || active.id || '' };
   });
 
-  // 系统信息（用于启动器账号登录时上报）
-  ipcMain.handle('os:info', () => {
-    const os = require('os');
-    return { platform: os.platform(), version: os.release(), arch: os.arch() };
-  });
-  ipcMain.handle('client:ip', async () => {
-    try {
-      const res = await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(5000) });
-      const data = await res.json();
-      return data.ip || '';
-    } catch {
-      return '';
-    }
-  });
 }
 
 app.whenReady().then(async () => {
+  if (app.isPackaged) {
+    const legacy = [path.join(LAUNCHER_DIR, 'BMCLData'), path.join(app.getPath('appData'), 'Better MC Launcher')];
+    try { settingsCore.migrate(settingsFile(), legacy); }
+    catch { console.warn('旧版设置导入失败，保留原文件'); }
+  }
   bedrock.initStore(app.getPath('userData'));
   crashGuard.markSessionStart(sessionFile(), { version: APP_VERSION });
   easytier.configure({ dir: path.join(userData(), 'EasyTier'), machineId: machineId() });
@@ -2192,14 +2035,7 @@ app.whenReady().then(async () => {
   );
   registerIpc();
   createSplash();
-  // 首次升级时把 C 盘旧数据搬到启动器旁边（装在 E 盘就搬到 E 盘），期间在启动画面提示，搬完再开主窗口
-  if (DATA_DIR !== DEFAULT_USER_DATA && fs.existsSync(DEFAULT_USER_DATA)) {
-    setSplashStage('正在迁移数据到 ' + DATA_DIR);
-    await new Promise((resolve) => setTimeout(resolve, 150));
-    migrateOldData();
-  }
   createWindow();
-  reportLaunchOnce();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

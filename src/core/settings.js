@@ -6,16 +6,16 @@ const path = require('node:path');
 const DEFAULTS = {
   source: 'bmclapi',        // bmclapi | official
   versionId: '',            // 上次选择的版本
-  playerName: 'fft1145',    // 离线玩家名
+  playerName: 'Player',    // 离线玩家名
   memoryMB: 2048,
   javaPath: '',             // 留空则自动寻找
   gameDir: '',              // 留空则自动扫描
   extraGameDirs: [],        // 用户手动添加过的候选目录
-  autoUpdate: true,         // 自动检测更新
+  autoUpdate: false,         // 自动检测更新
   versionIsolation: 'all',  // all（隔离所有实例）| off（不隔离）| version（仅隔离版本文件）
   crashWatch: true,         // 崩溃自检
-  checkDownloads: true,     // 启动时检测下载是否被禁止
-  curseForgeApiKey: '',      // 留空则使用内置的公共 Key
+  checkDownloads: false,     // 启动时检测下载是否被禁止
+  curseForgeApiKey: '',      // 用户自己的 CurseForge Key
   msClientId: '',            // 留空则使用内置的微软应用 ID
   uiTheme: 'pcl',            // pcl（PCL CE 经典白蓝）| bmcl（BMCL 官网暗色风格）
 
@@ -50,13 +50,6 @@ const DEFAULTS = {
   versionSettings: {},       // 每个版本独立的内存 / Java / 玩家名 / 隔离方式
   festivalMode: 'auto',      // auto | off | april | spring
   liquidGlassOff: false,     // true = 关闭液态玻璃（默认开启）
-  // ===== 2.7.0 新增 =====
-  launcherAccount: {         // 启动器独立账号（与游戏账号完全隔离）
-    username: '',
-    token: '',
-    premium: false,
-    premiumUntil: null
-  },
   musicSource: 'bilibili',   // bilibili | netease
   saveFavorites: []          // 收藏的存档 [{ id, name, versionId, path, addedAt }]
 };
@@ -133,10 +126,13 @@ function normalizeWallpaper(input) {
 }
 
 function normalize(input) {
-  const out = Object.assign({}, DEFAULTS, input || {});
+  const out = { ...DEFAULTS };
+  for (const key of Object.keys(DEFAULTS)) {
+    if (input && Object.hasOwn(input, key)) out[key] = input[key];
+  }
   out.memoryMB = Math.max(512, Math.min(32768, Number(out.memoryMB) || DEFAULTS.memoryMB));
   out.source = out.source === 'official' ? 'official' : 'bmclapi';
-  out.uiTheme = out.uiTheme === 'bmcl' ? 'bmcl' : 'pcl';
+  out.uiTheme = ['bmcl', 'bmcl-light'].includes(out.uiTheme) ? out.uiTheme : 'pcl';
   out.versionIsolation = ['off', 'version'].includes(out.versionIsolation) ? out.versionIsolation : 'all';
   out.autoUpdate = Boolean(out.autoUpdate);
   out.crashWatch = Boolean(out.crashWatch);
@@ -166,7 +162,6 @@ function normalize(input) {
   out.versionSettings = normalizeVersionSettings(out.versionSettings);
   out.festivalMode = ['auto', 'off', 'april', 'spring'].includes(out.festivalMode) ? out.festivalMode : 'auto';
   out.liquidGlassOff = Boolean(out.liquidGlassOff);
-  out.launcherAccount = normalizeLauncherAccount(out.launcherAccount);
   out.musicSource = out.musicSource === 'netease' ? 'netease' : 'bilibili';
   out.saveFavorites = Array.isArray(out.saveFavorites)
     ? out.saveFavorites.filter((s) => s && s.id && s.name).map((s) => ({
@@ -180,17 +175,30 @@ function normalize(input) {
   return out;
 }
 
-function normalizeLauncherAccount(input) {
-  const src = input && typeof input === 'object' ? input : {};
-  return {
-    username: typeof src.username === 'string' ? src.username.trim() : '',
-    token: typeof src.token === 'string' ? src.token : '',
-    premium: Boolean(src.premium),
-    premiumUntil: src.premiumUntil || null
-  };
+// 只读旧设置，不迁移登录凭据、远程服务配置或 Chromium 会话。
+function migrate(file, directories) {
+  if (fs.existsSync(file)) return false;
+  for (const dir of directories) {
+    let old;
+    try { old = JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8')); }
+    catch { continue; }
+    if (!old || typeof old !== 'object' || Array.isArray(old)) continue;
+    const data = normalize(old);
+    for (const key of Object.keys(DEFAULTS)) {
+      if (key.startsWith('ai') || ['autoUpdate', 'checkDownloads', 'curseForgeApiKey', 'customCss'].includes(key)) {
+        data[key] = DEFAULTS[key];
+      }
+    }
+    const game = path.join(dir, 'game');
+    if (!data.gameDir && fs.existsSync(path.join(game, 'versions'))) data.gameDir = game;
+    save(file, data);
+    return true;
+  }
+  return false;
 }
 
 module.exports = {
+  migrate,
   DEFAULTS,
   LANGUAGES,
   VERSION_KEYS,

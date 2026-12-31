@@ -141,20 +141,6 @@ body.bmcl-light .btn-danger:hover{background:#ffe4e4;border-color:#e8a3a6}
 body.bmcl-light .tag{background:#f1f4f8;border-color:#e2e8ee;color:#5b6673}
 body.bmcl-light .toast{background:#fff;border-color:var(--line);color:#1b2430;box-shadow:0 12px 30px -18px rgba(20,32,48,.6)}
 
-/* ---------- 公告卡 ---------- */
-body.bmcl-light .notice-card,
-body.bmcl-light .ann-card{
-  background:linear-gradient(120deg,#f3fbf1 0%,#fbfef9 70%,#ffffff 100%)!important;
-  border-color:#d9ecd6!important;
-  border-left:3px solid var(--green)!important;
-}
-body.bmcl-light .notice-title{color:#268034}
-body.bmcl-light .notice-card p,
-body.bmcl-light .ann-body p{color:#3f5145}
-body.bmcl-light .notice-foot{color:#6d8a63}
-body.bmcl-light .ann-foot{color:#7d8a75}
-body.bmcl-light .ann-tag,
-body.bmcl-light .ann-link{color:var(--green)}
 
 /* ---------- 左栏实用功能 ---------- */
 body.bmcl-light .util{border-top-color:var(--line)}

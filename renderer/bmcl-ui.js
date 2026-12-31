@@ -33,14 +33,12 @@
     if (el) el.textContent = n + ' 项';
   }
 
-  var SERVER_COUNT = 5;
   function updateCountForActiveTab() {
     var active = $('.ut-tab.on');
     var tab = active ? active.getAttribute('data-utab') : 'bmcl';
     var n = ui.versions.length;
     if (tab === 'last') n = ui.saves.length;
     else if (tab === 'fav') n = ui.favCount;
-    else if (tab === 'srv') n = SERVER_COUNT;
     setCount(n);
   }
 
@@ -144,9 +142,6 @@
     return ui.active.type !== 'microsoft' ? ui.active : null;
   }
 
-  function avatarUrl(name) {
-    return 'https://mc-heads.net/avatar/' + encodeURIComponent(name || 'steve') + '/64';
-  }
 
   function syncPlayer() {
     var logged = !!ui.active;
@@ -158,7 +153,7 @@
     var av = $('#tbAvatar');
     if (chip) chip.classList.toggle('offline', !logged);
     if (nameEl) nameEl.textContent = name;
-    if (av) av.src = logged ? avatarUrl(ui.active.name) : '../build/icon.png';
+    if (av) av.src = '../build/icon.png';
 
     /* 实用页模型：未登录不显示 */
     var card = $('.hm-card');
@@ -183,7 +178,7 @@
     if (acIdentity) acIdentity.classList.toggle('offline', !msAcc);
     var acAv = $('#acAvatar');
     if (acAv) {
-      acAv.src = msAcc ? avatarUrl(msAcc.name) : '../build/icon.png';
+      acAv.src = '../build/icon.png';
       acAv.onerror = function () { this.onerror = null; this.src = '../build/icon.png'; };
     }
 
@@ -194,7 +189,7 @@
     if ($('#acOfflineBadge')) $('#acOfflineBadge').textContent = offAcc ? '离线' : '未登录';
     var offAv = $('#acOfflineAvatar');
     if (offAv) {
-      offAv.src = offAcc ? avatarUrl(offAcc.name) : '../build/icon.png';
+      offAv.src = '../build/icon.png';
       offAv.onerror = function () { this.onerror = null; this.src = '../build/icon.png'; };
     }
 
@@ -432,7 +427,7 @@
     });
   }
 
-  /* ---------- 实用页：上次游玩 / 收藏 / 服务器推荐 ---------- */
+  /* ---------- 实用页：上次游玩 / 收藏 ---------- */
   var SAVE_FAV_KEY = 'bmcl.saveFavorites';
 
   function loadSaveFavs() {
@@ -559,39 +554,6 @@
     el.innerHTML = html;
   }
 
-  var SERVERS = [];
-
-  async function renderServers() {
-    var el = $('#utSrvList');
-    if (!el) return;
-    updateCountForActiveTab();
-    if (!SERVERS.length) {
-      el.innerHTML = '<div class="ut-empty-row">正在从我的世界服务器网获取推荐…</div>';
-      try {
-        var res = await fetch('https://bmcl26.traesite.cn/api/servers/recommend');
-        var data = await res.json();
-        SERVERS = (data.servers || []).map(function (s) {
-          return { n: s.name, ip: s.ip, on: s.players || '未知' };
-        });
-      } catch (e) {
-        el.innerHTML = '<div class="ut-empty-row">获取服务器推荐失败：' + esc(e.message) + '</div>';
-        return;
-      }
-    }
-    if (!SERVERS.length) {
-      el.innerHTML = '<div class="ut-empty-row">暂无推荐服务器</div>';
-      return;
-    }
-    el.innerHTML = SERVERS.map(function (s) {
-      return '<div class="ut-row">' +
-        '<div class="r-main"><span class="r-name">' + esc(s.n) + '</span></div>' +
-        '<span class="r-dim">' + esc(s.ip) + '</span>' +
-        '<span class="r-end">' + esc(s.on) + ' 在线</span>' +
-        '</div>';
-    }).join('');
-  }
-
-  /* ---------- 管理页 ---------- */
   function currentVersionId() {
     return ui.settings.versionId || (ui.versions[0] && ui.versions[0].id) || '';
   }
@@ -891,7 +853,6 @@
     refreshAll();
   });
 
-  renderServers();
   renderFavorites();
   refreshAll().then(function () {
     refreshAccounts();

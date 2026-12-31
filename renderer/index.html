@@ -31,13 +31,8 @@
   <!-- ====== 标题栏 ====== -->
   <header class="titlebar">
     <div class="tb-brand">
-      <!-- PCL 字母 Logo：转译自 FormMain.xaml ShapeTitleLogo -->
-      <svg class="pcl-logo" viewBox="19 2 66 27" aria-label="PCL">
-        <path d="M26,29 v-25 h6 a7,7 180 0 1 0,14 h-6 M62.5,6.5 a10,11.5 180 1 0 0,18 M71,2.5 v24.5 h13.5"/>
-      </svg>
       <img class="tb-logo-img bmcl-only" src="../build/icon.png" alt="BMCL">
-      <span class="tb-name bmcl-only">BMCL</span>
-      <span class="tb-ce">CE</span>
+      <span class="tb-name">BMCL</span>
       <div class="tb-account bmcl-only" id="tbAccount">
         <img class="tba-avatar" id="tbAvatar" src="../build/icon.png" alt="">
         <span class="tba-name" id="tbPlayerName">未登录</span>
@@ -102,7 +97,7 @@
           <div class="avatar-shell">
             <img class="avatar" id="playerAvatar" src="../build/icon.png" alt="玩家头像">
           </div>
-          <div class="player-name" id="topAccount">fft1145</div>
+          <div class="player-name" id="topAccount">Player</div>
           <div class="player-tag">正版验证</div>
           <button class="player-skin-link bmcl-only" type="button" data-goto="account">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" fill="currentColor"/></svg>
@@ -148,35 +143,25 @@
         <section class="util">
           <div class="util-head">
             <span class="util-title">实用功能</span>
-            <span class="util-live"><i></i>实时推荐</span>
           </div>
-          <div class="util-tabs">
-            <button class="utab on" data-cat="server">服务器</button>
-            <button class="utab" data-cat="mod">模组</button>
-            <button class="utab" data-cat="version">版本</button>
-            <button class="utab" data-cat="pack">整合包</button>
-            <button class="utab" data-cat="map">地图</button>
-          </div>
-          <div class="reco" id="recoList"></div>
           <div class="util-links">
             <button class="ulink" data-goto="launch">
               <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-              最近游玩的存档<span class="cnt">3</span>
+              最近游玩的存档
             </button>
             <button class="ulink" data-goto="saves">
               <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 5v14"/></svg>
-              存档管理<span class="cnt">12</span>
+              存档管理
             </button>
             <button class="ulink" data-goto="mods">
               <svg viewBox="0 0 24 24"><path d="M12 3l8 5v8l-8 5-8-5V8z"/></svg>
-              模组管理<span class="cnt">34</span>
+              模组管理
             </button>
             <button class="ulink" data-goto="settings">
               <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M4 12h2M18 12h2M12 4v2M12 18v2"/></svg>
-              启动器设置<span class="cnt">Java 17</span>
+              启动器设置
             </button>
           </div>
-          <div class="util-src">数据来源：<a href="https://bmcl26.traesite.cn" target="_blank" rel="noopener">BMCL 官网</a> 推荐接口 · 5 分钟刷新</div>
         </section>
 
         <div class="launch-cta">
@@ -206,8 +191,7 @@
 
         <div class="side-foot">
           <span id="sideVersion">v2.2.1</span>
-          <button class="link-btn" data-open="https://github.com/fft1145/BMCL">GitHub</button>
-          <button class="link-btn" data-open="https://bmcl26.traesite.cn">官网</button>
+          <button class="link-btn" data-open="https://github.com/W-874/BBMCL">GitHub</button>
         </div>
       </aside>
 
@@ -278,30 +262,6 @@
             </article>
           </div>
         </section>
-        <div class="notice-card" id="noticeCard">
-          <div class="notice-head">
-            <span class="notice-title">PCL CE 提示</span>
-            <button class="notice-close" id="btnNoticeClose" title="关闭提示">×</button>
-          </div>
-          <p>你正在使用 PCL CE（PCL 社区版）！此版本为独立开发和维护，与原版维护路线不同，体验有所出入。</p>
-          <p>如果你是意外下载到了 PCL CE，我们十分建议你下载原版 PCL 长期使用，此发行版本对新手用户体验可能不友好。</p>
-          <p>此外， PCL CE 的问题请向 PCL CE 的仓库提交 Issue，不要向官方仓库反馈 PCL CE 的问题哦！</p>
-          <p class="notice-foot">若要永久隐藏此提示，请输入正确的 PCL CE 开发组织名称。</p>
-        </div>
-
-        <!-- 管理员下发公告（由 notices.json 驱动） -->
-        <div class="notice-card hidden ann-card">
-          <div class="notice-head">
-            <span class="notice-title">公告</span>
-            <div class="notice-head-actions">
-              <button class="ann-history-btn" type="button">历史公告</button>
-              <button class="notice-close" title="关闭公告">×</button>
-            </div>
-          </div>
-          <div class="ann-body"></div>
-          <p class="notice-foot ann-foot"></p>
-        </div>
-
         <!-- BMCL 模式专属：仪表盘 + 快捷启动 -->
         <div id="bmclDashboard" class="bmcl-dashboard hidden">
           <div class="bmcl-stats">
@@ -411,7 +371,6 @@
             <div class="bp-actions">
               <button class="btn btn-primary" id="bpLaunch">启动基岩版</button>
               <button class="btn" id="bpStore">去 Microsoft Store 安装</button>
-              <button class="btn" id="bpRefresh">刷新最新版</button>
               <button class="btn" id="bpImport">导入 .mcaddon / .mcpack / .mcworld</button>
               <button class="btn" id="bpOpenDir">打开内容目录</button>
             </div>
@@ -428,7 +387,7 @@
             </div>
             <div class="bp-downloads">
               <h4 class="bp-h4">历史版本下载</h4>
-              <p class="bp-tip">下面的地址来自社区分享，指向微软官方分发的安装包；启动器不托管、不转存任何文件。若权利人提出异议，删除对应条目即可。</p>
+              <p class="bp-tip">仅显示自己添加的链接，请核实下载来源。</p>
               <div class="bp-dl-list" id="bpDlList"></div>
               <div class="bp-dl-add">
                 <input class="input" id="bpDlVersion" placeholder="版本号，如 1.21.50" maxlength="24">
@@ -674,7 +633,7 @@
                 <select><option>默认</option><option>Minecraft</option><option>自定义</option></select>
               </label>
               <label class="option-row"><span>自定义信息</span>
-                <input value="PCLCE">
+                <input value="BBMCL">
               </label>
               <label class="option-row"><span>启动器可见性</span>
                 <select><option>游戏启动后仍保持不变</option><option>启动后隐藏</option><option>启动后最小化</option><option>启动后关闭</option></select>
@@ -743,8 +702,8 @@
               <label class="field field-wide"><span>已安装版本</span>
                 <div class="diag small" id="gameDirState2"><span class="tip">正在扫描…</span></div>
               </label>
-              <label class="field field-wide"><span>CurseForge API Key（留空使用内置公共 Key）</span>
-                <input id="setCurseKey" placeholder="$2a$10$...">
+              <label class="field field-wide"><span>CurseForge API Key（请使用自己的 Key）</span>
+                <input type="password" id="setCurseKey" placeholder="$2a$10$...">
               </label>
               <label class="field field-wide"><span>微软登录应用 ID（Azure 应用的客户端 ID）</span>
                 <input id="setMsClientId" placeholder="Azure 应用的客户端 ID（可选）">
@@ -939,12 +898,10 @@
         <div class="set-sub" data-subbody="about">
           <div class="card">
             <div class="card-head"><h2>软件信息</h2><span class="tag" id="updVersion">v2.2.1</span></div>
-            <p class="about">BMCL 是 fft1145 在爱发电发布的 Minecraft 启动器，完全本地运行，不依赖自建服务器。更新只覆盖启动器自身的程序文件，不会覆盖任何游戏文件。</p>
+            <p class="about">BBMCL 是基于 BMCL 的独立社区分支。请在本分支仓库反馈问题。</p>
             <div class="row wrap">
-              <button class="btn btn-sm" data-open="https://bmcl26.traesite.cn">访问官网</button>
-              <button class="btn btn-sm" data-open="https://github.com/fft1145/BMCL">GitHub 仓库</button>
-              <button class="btn btn-sm" id="btnOpenPrivacy">隐私条款与用户协议</button>
-              <button class="btn btn-sm" id="btnNoticeHistory">历史公告</button>
+              <button class="btn btn-sm" data-open="https://github.com/W-874/BBMCL">GitHub 仓库</button>
+              <button class="btn btn-sm" id="btnOpenPrivacy">本地数据与网络说明</button>
             </div>
           </div>
         </div>
@@ -973,7 +930,7 @@
             <div class="card-head"><h2>反馈</h2></div>
             <p class="about">遇到问题或有建议？欢迎通过 GitHub Issues 反馈。</p>
             <div class="row wrap">
-              <button class="btn btn-sm" data-open="https://github.com/fft1145/BMCL/issues">提交 Issue</button>
+              <button class="btn btn-sm" data-open="https://github.com/W-874/BBMCL/issues">提交 Issue</button>
             </div>
           </div>
         </div>
@@ -1119,7 +1076,7 @@
             <div class="option-list">
               <label class="option-row"><span>游戏版本</span>
                 <div style="display:flex;gap:8px;width:100%">
-                  <select class="input" id="serverVersion" style="flex:1"><option value="">正在获取版本列表…</option></select>
+                  <select class="input" id="serverVersion" style="flex:1"><option value="">点击刷新获取版本列表</option></select>
                   <button class="btn btn-sm" id="btnServerReload">刷新</button>
                 </div>
               </label>
@@ -1320,24 +1277,11 @@
     <!-- ====== BMCL：实用 ====== -->
     <section class="page bmcl-page" id="page-util">
       <div class="ut-wrap">
-        <!-- 管理员下发公告（BMCL 实用页同样可见） -->
-        <div class="notice-card hidden ann-card">
-          <div class="notice-head">
-            <span class="notice-title">公告</span>
-            <div class="notice-head-actions">
-              <button class="ann-history-btn" type="button">历史公告</button>
-              <button class="notice-close" title="关闭公告">×</button>
-            </div>
-          </div>
-          <div class="ann-body"></div>
-          <p class="notice-foot ann-foot"></p>
-        </div>
         <header class="ut-topbar">
           <nav class="ut-tabs">
             <button class="ut-tab on" data-utab="bmcl">BMCL</button>
             <button class="ut-tab" data-utab="last">上次游玩</button>
             <button class="ut-tab" data-utab="fav">我的收藏</button>
-            <button class="ut-tab" data-utab="srv">服务器推荐</button>
           </nav>
           <span class="ut-count" id="utCount">0 项</span>
         </header>
@@ -1378,12 +1322,6 @@
             </div>
           </div>
 
-          <div class="ut-pane" data-upane="srv">
-            <div class="ut-list-card">
-              <div class="ut-list-head"><span>服务器</span><span>IP</span><span>在线人数</span></div>
-              <div class="ut-rows" id="utSrvList"></div>
-            </div>
-          </div>
         </main>
 
         <footer class="ut-footer">
@@ -1567,7 +1505,6 @@
           <button class="fx-tab" data-fxtab="look">外观</button>
           <button class="fx-tab" data-fxtab="skin">皮肤</button>
           <button class="fx-tab" data-fxtab="java">Java</button>
-          <button class="fx-tab" data-fxtab="account">启动器账号</button>
         </nav>
       </header>
 
@@ -1786,156 +1723,12 @@
           </div>
         </div>
 
-        <!-- 启动器账号 -->
-        <div class="fx-pane" data-fxpane="account">
-          <div class="fx-account">
-            <div class="fx-card" id="fxAccountLoginCard">
-              <div class="fx-card-title">启动器账号登录</div>
-              <p class="fx-hint">启动器账号与 Minecraft 游戏账号完全独立，仅用于同步付费权限、收藏和设置。</p>
-              <div class="fx-row">
-                <input class="fx-input" id="fxAccountUser" placeholder="用户名（2-24 位字母数字）" style="flex:1;max-width:240px">
-                <input class="fx-input" id="fxAccountPass" type="password" placeholder="密码（至少 6 位）" style="flex:1;max-width:240px">
-              </div>
-              <div class="fx-row">
-                <input class="fx-input" id="fxAccountEmail" type="email" placeholder="邮箱（注册时二选一）" style="flex:1;max-width:240px">
-                <input class="fx-input hidden" id="fxAccountPhone" type="tel" placeholder="手机号（注册时二选一）" style="flex:1;max-width:240px">
-              </div>
-              <div class="fx-row" id="fxAccountChannelRow">
-                <label class="fx-hint" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-                  <input type="radio" name="fxAccountChannel" value="email" checked> 使用邮箱
-                </label>
-                <label class="fx-hint" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-                  <input type="radio" name="fxAccountChannel" value="phone"> 使用手机号
-                </label>
-              </div>
-              <div class="fx-row">
-                <button class="fx-btn fx-btn-primary" id="fxAccountLogin">登录</button>
-                <button class="fx-btn" id="fxAccountRegister">注册</button>
-                <button class="fx-btn" id="fxAccountForgot">忘记密码</button>
-              </div>
-              <p class="fx-hint" id="fxAccountMsg"></p>
-            </div>
-
-            <div class="fx-card hidden" id="fxAccountResetCard">
-              <div class="fx-card-title">找回密码</div>
-              <p class="fx-hint">验证码会发送到注册时填写的邮箱或手机号，10 分钟内有效。</p>
-              <div class="fx-row">
-                <input class="fx-input" id="fxResetUser" placeholder="启动器账号" style="flex:1;max-width:240px">
-                <button class="fx-btn" id="fxResetSend">发送验证码</button>
-              </div>
-              <p class="fx-hint" id="fxResetSendMsg"></p>
-              <div class="fx-row">
-                <input class="fx-input" id="fxResetCode" placeholder="6 位验证码" maxlength="6" inputmode="numeric" style="flex:1;max-width:160px">
-                <input class="fx-input" id="fxResetPass" type="password" placeholder="新密码（至少 6 位）" style="flex:1;max-width:240px">
-              </div>
-              <div class="fx-row">
-                <button class="fx-btn fx-btn-primary" id="fxResetSubmit">重置密码</button>
-                <button class="fx-btn" id="fxResetBack">返回登录</button>
-              </div>
-              <p class="fx-hint" id="fxResetMsg"></p>
-            </div>
-
-            <div class="fx-card hidden" id="fxAccountProfileCard">
-              <div class="fx-card-title">账号信息</div>
-              <p class="fx-hint">当前登录：<strong id="fxAccountName">—</strong></p>
-              <p class="fx-hint">付费权限：<strong id="fxAccountPremium">未开通</strong></p>
-              <p class="fx-hint" id="fxAccountExpire"></p>
-              <div class="fx-row">
-                <button class="fx-btn" id="fxAccountRefresh">刷新权限</button>
-                <button class="fx-btn" id="fxAccountLogout">退出登录</button>
-              </div>
-            </div>
-
-            <div class="fx-card">
-              <div class="fx-card-title">付费功能</div>
-              <p class="fx-hint">以下功能需要开通付费权限后使用：</p>
-              <ul class="fx-feature-list">
-                <li>自定义启动器动态背景（视频壁纸）</li>
-                <li>增强 AI 助手（免费公共 API）</li>
-              </ul>
-              <p class="fx-hint">开通方式：前往 <a href="https://afdian.com/a/fft1145" target="_blank">爱发电</a> 支付 5 元，然后在此提交订单号和账号名，管理员审核后即可开通。</p>
-              <div class="fx-row">
-                <button class="fx-btn fx-btn-primary" id="fxAccountOpenAfdian">前往爱发电</button>
-              </div>
-            </div>
-
-            <div class="fx-card" id="fxAccountPaymentCard">
-              <div class="fx-card-title">提交支付单据</div>
-              <p class="fx-hint">请先登录启动器账号，再填写爱发电订单信息。</p>
-              <input class="fx-input" id="fxPaymentOrder" placeholder="爱发电订单号 / 支付凭证号" style="margin-bottom:8px">
-              <input class="fx-input" id="fxPaymentContact" placeholder="联系方式（QQ / 邮箱，选填）" style="margin-bottom:8px">
-              <textarea class="fx-input" id="fxPaymentNote" placeholder="备注（选填）" rows="3" style="margin-bottom:8px"></textarea>
-              <button class="fx-btn fx-btn-primary" id="fxPaymentSubmit">提交审核</button>
-              <p class="fx-hint" id="fxPaymentMsg"></p>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
   </div>
 </div>
 
 <div class="toast-wrap" id="toastWrap"></div>
-
-<!-- 隐私条款强制阅读弹窗 -->
-<div id="privacyModal" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.85);backdrop-filter:blur(10px);align-items:center;justify-content:center;">
-  <div style="background:var(--fx-bg-2,#1a1a2e);border:1px solid var(--fx-border,#333);border-radius:16px;width:90%;max-width:640px;max-height:85vh;display:flex;flex-direction:column;overflow:hidden;">
-    <div style="padding:20px 24px;border-bottom:1px solid var(--fx-border,#333);display:flex;justify-content:space-between;align-items:center;">
-      <h3 style="margin:0;font-size:18px;color:var(--fx-text,#fff);">BMCL 启动器隐私条款与用户协议</h3>
-      <span id="privacyPageIndicator" style="font-size:13px;color:var(--fx-text-3,#888);">第 1 / 3 页</span>
-    </div>
-    <div id="privacyContent" style="padding:24px;overflow-y:auto;flex:1;font-size:14px;line-height:1.8;color:var(--fx-text-2,#ccc);">
-      <!-- 内容由 JS 填充 -->
-    </div>
-    <div style="padding:16px 24px;border-top:1px solid var(--fx-border,#333);display:flex;justify-content:space-between;align-items:center;background:var(--fx-bg-1,#111);">
-      <span id="privacyTimer" style="font-size:13px;color:var(--fx-accent,#6c5ce7);">请阅读 10 秒后可继续</span>
-      <div style="display:flex;gap:10px;">
-        <button id="privacyPrev" class="fx-btn" style="display:none;">上一页</button>
-        <button id="privacyNext" class="fx-btn fx-btn-primary" disabled>下一页</button>
-        <button id="privacyAgree" class="fx-btn fx-btn-primary" style="display:none;" disabled>同意并继续</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- 历史公告 -->
-<div class="ann-modal hidden" id="annHistoryModal">
-  <div class="ann-dialog">
-    <header class="ann-dialog-head">
-      <h2>历史公告</h2>
-      <button class="ann-dialog-close" id="annHistoryClose" type="button" aria-label="关闭">×</button>
-    </header>
-    <div class="ann-history-list" id="annHistoryList">
-      <p class="ann-history-empty">正在读取公告…</p>
-    </div>
-  </div>
-</div>
-
-<!-- 首次使用登录墙：登录的是启动器账号，不是 Minecraft 账号 -->
-<div class="login-wall" id="loginWall" role="dialog" aria-modal="true" aria-labelledby="lwTitle">
-  <div class="lw-card">
-    <div class="lw-brand">
-      <img class="lw-logo" src="../build/icon.png" alt="">
-      <span class="lw-brand-text"><b>BMCL</b><i>FFT STUDIO</i></span>
-    </div>
-    <h2 id="lwTitle">登录 BMCL 启动器</h2>
-    <p class="lw-desc">这里登录的是启动器账号，与 Minecraft 游戏账号互相独立，用于同步设置、收藏与付费权限。进入后可在「账号」里绑定微软正版或添加离线玩家。</p>
-    <label class="lw-field"><span>启动器账号</span>
-      <input class="input" id="lwUser" placeholder="用户名" autocomplete="username" maxlength="24">
-    </label>
-    <label class="lw-field"><span>密码</span>
-      <input class="input" id="lwPass" type="password" placeholder="密码（至少 6 位）" autocomplete="current-password">
-    </label>
-    <label class="lw-field hidden" id="lwEmailRow"><span>邮箱（注册时用于找回密码）</span>
-      <input class="input" id="lwEmail" type="email" placeholder="you@example.com" autocomplete="email">
-    </label>
-    <div class="lw-row">
-      <button class="btn btn-primary" id="lwSubmit" type="button">登录</button>
-      <button class="btn" id="lwToggle" type="button">注册新账号</button>
-    </div>
-    <p class="lw-status" id="lwStatus"></p>
-  </div>
-</div>
 
 <script src="i18n.js"></script>
 <script src="app.js"></script>

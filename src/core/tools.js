@@ -486,8 +486,6 @@ async function projectDetail(source, projectId, options = {}) {
 }
 
 // ===== CurseForge =====
-// PCL2 CE 的公开客户端 Key（源码中通过 Secrets 注入，这里作为默认值，可在设置里覆盖）
-const CURSEFORGE_DEFAULT_KEY = '$2a$10$TK3CR9laZ1oUb51B1rXZJ.UQ.bLHZGEZ8Y86nbMacMf1rorvdkBWG';
 const CURSEFORGE_API = 'https://api.curseforge.com/v1';
 const CURSEFORGE_GAME_ID = 432;
 const CURSEFORGE_CLASS = {
@@ -502,7 +500,9 @@ const CURSEFORGE_SORT = { relevance: 4, follows: 2, popularity: 2, downloads: 6,
 const CURSEFORGE_LOADER = { forge: 1, liteloader: 3, fabric: 4, quilt: 5, neoforge: 6 };
 
 function curseForgeKey(options = {}) {
-  return String(options.apiKey || process.env.CURSEFORGE_API_KEY || CURSEFORGE_DEFAULT_KEY).trim();
+  const key = String(options.apiKey || process.env.CURSEFORGE_API_KEY || '').trim();
+  if (!key) throw new Error('请在设置里填写自己的 CurseForge API Key');
+  return key;
 }
 
 async function curseForgeGet(pathname, params, options = {}) {
@@ -600,7 +600,7 @@ async function searchProjects(query, options = {}) {
   try {
     return await curseForgeSearch(query, options);
   } catch (err) {
-    // CurseForge 默认 Key 可能失效（403），自动回退到 Modrinth，
+    // CurseForge Key 可能失效（403），自动回退到 Modrinth，
     // 避免用户看到空白结果。world 类型在 Modrinth 无原生分类，
     // 会走全库搜索作为兜底。
     const msg = (err && err.message) || String(err);
