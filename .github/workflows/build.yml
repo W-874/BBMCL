@@ -2,8 +2,6 @@ name: Windows x64
 
 on:
   push:
-    branches: ['**']
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -32,7 +30,11 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") { throw "Tag and package version differ" }
+          if ($env:GITHUB_REF -like 'refs/tags/v*' -and $env:GITHUB_REF_NAME -ne "v$version") { throw "Tag and package version differ" }
+          $resources = 'dist/win-unpacked/resources'
+          foreach ($file in 'app.asar', 'LICENSE', 'NOTICE.md', 'NETWORK.md', 'privacy.html') {
+            if (!(Test-Path "$resources/$file" -PathType Leaf)) { throw "Missing packaged file: $file" }
+          }
           Set-Location dist
           $lines = foreach ($type in 'Portable', 'Setup') {
             $name = "BBMCL-$type-$version.exe"
