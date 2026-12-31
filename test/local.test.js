@@ -59,3 +59,17 @@ test('不再加载商业页面、管理上报或公共密钥', () => {
     }
   }
 });
+
+test('版本、锁文件和分支更新资产名称一致', () => {
+  const pkg = require('../package.json');
+  const manifest = require('../launcher-version.json');
+  const lock = require('../package-lock.json');
+  assert.equal(lock.version, pkg.version);
+  assert.equal(lock.packages[''].version, pkg.version);
+  assert.equal(lock.packages[''].name, pkg.name);
+  assert.equal(manifest.version, pkg.version);
+  assert.equal(manifest.tag, 'v' + pkg.version);
+  assert.equal(manifest.pageUrl, 'https://github.com/W-874/BBMCL/releases');
+  const name = pkg.build.portable.artifactName.replace('${version}', pkg.version);
+  assert.equal(require('../src/core/updater').findUpdateAsset([{ name }]).name, name);
+});
