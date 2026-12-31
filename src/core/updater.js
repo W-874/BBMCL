@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const fsp = fs.promises;
 const path = require('node:path');
 
-const REPO = 'fft1145/BMCL';
+const REPO = 'W-874/BBMCL';
 
 /** 允许被更新覆盖的启动器文件 / 目录 */
 const LAUNCHER_UPDATE_WHITELIST = [
@@ -48,111 +48,35 @@ function isPathAllowedForUpdate(relativePath) {
   });
 }
 
-/** 版本号比较：支持 1.2.3 / v1.2.3 / 1.2.3-beta.1 */
+// 分支使用 vX.Y.Z-bbmcl.N，正式版高于同一基线的预发布版。
 function compareVersions(a, b) {
-  const clean = (v) => String(v || '').trim().replace(/^v/i, '').split(/[-+]/)[0];
-  const pa = clean(a).split('.').map((n) => parseInt(n, 10) || 0);
-  const pb = clean(b).split('.').map((n) => parseInt(n, 10) || 0);
-  const len = Math.max(pa.length, pb.length);
-  for (let i = 0; i < len; i++) {
-    const x = pa[i] || 0;
-    const y = pb[i] || 0;
-    if (x > y) return 1;
-    if (x < y) return -1;
+  const parts = value => {
+    const [base, serial] = String(value).replace(/^v/, '').split('-bbmcl.');
+    const [major, minor, patch = 0] = base.split('.').map(Number);
+    return [major, minor, patch, serial == null ? Infinity : Number(serial)];
+  };
+  const left = parts(a);
+  const right = parts(b);
+  for (let i = 0; i < left.length; i++) {
+    if (left[i] !== right[i]) return left[i] > right[i] ? 1 : -1;
   }
   return 0;
 }
 
 function parseRelease(json) {
-  if (!json) return null;
-  return {
-    tag: json.tag_name || '',
-    version: String(json.tag_name || '').replace(/^v/i, ''),
-    name: json.name || json.tag_name || '',
-    notes: json.body || '',
-    htmlUrl: json.html_url || `https://github.com/${REPO}/releases`,
-    publishedAt: json.published_at || '',
-    assets: Array.isArray(json.assets)
-      ? json.assets.map((a) => {
-          const url = a.browser_download_url || '';
-          return {
-            name: a.name,
-            size: a.size,
-            url,
-            // GitHub 直链在国内常不可达，自动附上加速镜像
-            mirrors: /^https:\/\/github\.com\//i.test(url)
-              ? ['https://gh-proxy.com/' + url, 'https://ghproxy.net/' + url]
-              : [],
-            contentType: a.content_type
-          };
-        })
-      : []
-  };
-}
-
-/** 固定产物名：配合 releases/latest 直链，网站与启动器都无需随版本改链接 */
-const UPDATE_ASSET_NAME = 'fft1145-portable.exe';
-/** 实际打包产物名（electron-builder artifactName），以及历史兼容名 */
-const UPDATE_ASSET_NAMES = [
-  UPDATE_ASSET_NAME,
-  'better-mc-launcher.exe',
-  'bmcl.exe',
-  'better-mc-launcher-portable.exe'
-];
-
-/** 备用线路：仓库里的版本清单，走 Raw / 国内加速镜像，绕开 api.github.com */
-const MANIFEST_PATH = 'launcher-version.json';
-const MANIFEST_MIRRORS = [
-  { id: 'raw', label: '备用线路 1（GitHub Raw）', prefix: '' },
-  { id: 'gh-proxy', label: '备用线路 2（gh-proxy）', prefix: 'https://gh-proxy.com/' },
-  { id: 'ghproxy-net', label: '备用线路 3（ghproxy.net）', prefix: 'https://ghproxy.net/' },
-  { id: 'ghfast', label: '备用线路 4（ghfast）', prefix: 'https://ghfast.top/' },
-  { id: 'moeyy', label: '备用线路 5（moeyy）', prefix: 'https://github.moeyy.xyz/' }
-];
-
-const GITHUB_SOURCE = { id: 'github', label: 'GitHub 直连', kind: 'github' };
-
-function manifestUrl(prefix, repo) {
-  return prefix + 'https://raw.githubusercontent.com/' + repo + '/main/' + MANIFEST_PATH;
-}
-
-function parseManifest(json, repo) {
-  if (!json || !json.version) return null;
-  const version = String(json.version).replace(/^v/i, '');
-  return {
-    tag: json.tag || ('v' + version),
-    version,
-    name: json.name || ('BMCL ' + version),
-    notes: json.notes || '',
-    htmlUrl: json.pageUrl || `https://github.com/${repo || REPO}/releases`,
-    publishedAt: json.publishedAt || '',
-    adminApi: String(json.adminApi || '').trim(),
-    assets: Array.isArray(json.assets)
-      ? json.assets.map((a) => ({
-          name: a.name,
-          size: a.size || 0,
-          url: a.url,
-          mirrors: Array.isArray(a.mirrors) ? a.mirrors : [],
-          contentType: a.contentType || ''
-        }))
-      : []
-  };
+  if (!json || json.draft || !/^v\d+\.\d+\.\d+(?:-bbmcl\.\d+)?$/.test(json.tag_name)) return null;
+  const tag = json.tag_name;
+  const version = tag.slice(1);
+  const base = 'https://github.com/' + REPO + '/releases';
+  const assets = (json.assets || []).filter(a =>
+    a.name === 'BBMCL-Portable-' + version + '.exe' &&
+    a.browser_download_url === base + '/download/' + tag + '/' + a.name
+  ).map(a => ({ name: a.name, url: a.browser_download_url, size: a.size, digest: a.digest }));
+  return { tag, version, notes: json.body || '', htmlUrl: base + '/tag/' + tag, assets };
 }
 
 function findUpdateAsset(assets) {
-  if (!Array.isArray(assets)) return null;
-  // 优先固定名的便携版 exe（大小写不敏感，兼容 electron-builder 的产物名）
-  const byName = assets.find((a) => UPDATE_ASSET_NAMES.includes(String(a.name || '').toLowerCase()));
-  if (byName) return byName;
-  // 兼容历史版本：任意 fft1145/bmcl/launcher 的 exe
-  const exes = assets.filter((a) => /\.exe$/i.test(a.name));
-  const winExe = exes.find((a) => /fft1145|bmcl|launcher/i.test(a.name)) || exes[0];
-  if (winExe) return winExe;
-  // 再退回 zip（旧版本产物）
-  const zips = assets.filter((a) => /\.zip$/i.test(a.name));
-  if (!zips.length) return null;
-  const win = zips.find((a) => /win|fft1145|bmcl/i.test(a.name));
-  return win || zips[0];
+  return assets?.find(a => /^BBMCL-Portable-\d+\.\d+\.\d+(?:-bbmcl\.\d+)?\.exe$/.test(a.name)) || null;
 }
 
 /** 一个更新包的候选下载地址：直链 + 清单里的镜像，去重后按顺序尝试 */
@@ -182,7 +106,7 @@ async function downloadAsset(asset, destPath, options = {}) {
   for (const url of urls) {
     try {
       const res = await fetchImpl(url, {
-        headers: { 'User-Agent': 'fft1145-bmcl-updater' }
+        headers: { 'User-Agent': 'BBMCL-updater' }
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const total = Number(res.headers.get('content-length')) || expected;
@@ -206,9 +130,10 @@ async function downloadAsset(asset, destPath, options = {}) {
       }
       const data = Buffer.concat(chunks);
       if (!data.length) throw new Error('下载内容为空');
-      // 大小校验：大文件允许 0.5% 误差，小文件必须完全一致
-      const tolerance = expected > 1048576 ? expected * 0.005 : 0;
-      if (expected && Math.abs(data.length - expected) > tolerance) {
+      if (asset.digest && asset.digest !== 'sha256:' + require('node:crypto').createHash('sha256').update(data).digest('hex')) {
+        throw new Error('更新包 SHA-256 不匹配');
+      }
+      if (expected && data.length !== expected) {
         throw new Error('文件大小不符（期望 ' + expected + '，实际 ' + data.length + '）');
       }
       await fsp.mkdir(path.dirname(destPath), { recursive: true });
@@ -243,47 +168,18 @@ async function fetchJson(url, fetchImpl, headers, timeoutMs) {
 }
 
 async function checkForUpdate(options = {}) {
-  const repo = options.repo || REPO;
   const currentVersion = options.currentVersion || '0.0.0';
-  const fetchImpl = options.fetchImpl || globalThis.fetch;
-  if (typeof fetchImpl !== 'function') throw new Error('当前环境不支持 fetch');
-  const timeoutMs = options.timeoutMs || 8000;
-  const headers = {
-    Accept: 'application/vnd.github+json',
-    'User-Agent': 'fft1145-bmcl-updater'
+  const list = await fetchJson('https://api.github.com/repos/' + REPO + '/releases',
+    options.fetchImpl || globalThis.fetch,
+    { Accept: 'application/vnd.github+json', 'User-Agent': 'BBMCL-updater' },
+    options.timeoutMs || 8000);
+  if (!Array.isArray(list)) throw new Error('GitHub 返回的版本列表无效');
+  const release = list.map(parseRelease).filter(Boolean)
+    .sort((a, b) => compareVersions(b.version, a.version))[0] || null;
+  return {
+    hasUpdate: !!release && compareVersions(release.version, currentVersion) > 0,
+    currentVersion, release, asset: findUpdateAsset(release?.assets), source: 'GitHub Releases'
   };
-  // 默认先走 GitHub 直连，失败后自动切备用线路；preferMirror 时直接走备用线路
-  const sources = options.preferMirror
-    ? MANIFEST_MIRRORS.map((m) => ({ id: m.id, label: m.label, kind: 'manifest', prefix: m.prefix }))
-    : [GITHUB_SOURCE].concat(
-        MANIFEST_MIRRORS.map((m) => ({ id: m.id, label: m.label, kind: 'manifest', prefix: m.prefix }))
-      );
-
-  const errors = [];
-  for (const source of sources) {
-    const url = source.kind === 'github'
-      ? `https://api.github.com/repos/${repo}/releases/latest`
-      : manifestUrl(source.prefix, repo);
-    try {
-      const json = await fetchJson(url, fetchImpl, headers, timeoutMs);
-      const release = source.kind === 'github' ? parseRelease(json) : parseManifest(json, repo);
-      if (!release || !release.version) throw new Error('返回内容不是有效的版本信息');
-      const hasUpdate = compareVersions(release.version, currentVersion) > 0;
-      return {
-        hasUpdate: Boolean(hasUpdate),
-        currentVersion,
-        release,
-        asset: findUpdateAsset(release.assets),
-        source: source.label,
-        sourceId: source.id
-      };
-    } catch (err) {
-      errors.push(source.label + '：' + (err && err.message ? err.message : '未知错误'));
-    }
-  }
-  const error = new Error('所有更新线路都不可用（' + errors.join('；') + '）');
-  error.errors = errors;
-  throw error;
 }
 
 /**
@@ -362,32 +258,13 @@ async function applyUpdateTree(sourceDir, appDir, options = {}) {
   return { updated: done, files: audit.files };
 }
 
-/**
- * 兼容两种调用方式：
- * 1. 旧版前端只把 release 传回来（此时 asset 在同级的检查结果里，已丢失）；
- * 2. 新版前端把整份检查结果传回来（asset 与 release 同级）。
- */
-function normalizeRelease(payload) {
-  if (!payload) return null;
-  const release = payload.release || payload;
-  if (!release) return null;
-  const asset = payload.asset || release.asset || findUpdateAsset(release.assets);
-  return Object.assign({}, release, { asset: asset || null });
-}
-
 module.exports = {
   REPO,
-  UPDATE_ASSET_NAME,
-  UPDATE_ASSET_NAMES,
-  MANIFEST_PATH,
-  MANIFEST_MIRRORS,
   LAUNCHER_UPDATE_WHITELIST,
   isPathAllowedForUpdate,
   compareVersions,
   parseRelease,
-  parseManifest,
   findUpdateAsset,
-  normalizeRelease,
   assetUrls,
   downloadAsset,
   checkForUpdate,

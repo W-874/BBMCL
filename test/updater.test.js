@@ -39,105 +39,42 @@ test('版本号比较', () => {
   assert.strictEqual(updater.compareVersions('1.10', '1.9'), 1);
 });
 
-test('parseRelease 与 findUpdateAsset', () => {
-  const release = updater.parseRelease({
-    tag_name: 'v1.2.0',
-    name: 'BMCL 1.2.0',
-    body: 'notes',
-    html_url: 'https://github.com/fft1145/BMCL/releases/tag/v1.2.0',
-    assets: [{ name: 'fft1145-1.2.0-win.zip', browser_download_url: 'https://x/a.zip' }]
-  });
-  assert.strictEqual(release.version, '1.2.0');
-  assert.strictEqual(updater.findUpdateAsset(release.assets).name, 'fft1145-1.2.0-win.zip');
+test('BBMCL 预发布序号按数值比较', () => {
+  assert.equal(updater.compareVersions('3.1.6-bbmcl.10', '3.1.6-bbmcl.2'), 1);
+  assert.equal(updater.compareVersions('3.1.6-bbmcl.1', '3.1.6'), -1);
 });
 
-test('findUpdateAsset 优先固定名 exe，其次兼容旧 exe / zip', () => {
-  const fixed = updater.findUpdateAsset([
-    { name: 'fft1145-1.2.0-portable.exe', url: 'https://x/old.exe' },
-    { name: 'fft1145-portable.exe', url: 'https://x/fixed.exe' }
-  ]);
-  assert.strictEqual(fixed.name, 'fft1145-portable.exe');
-
-  const legacyExe = updater.findUpdateAsset([
-    { name: 'fft1145-1.1.0-portable.exe', url: 'https://x/legacy.exe' }
-  ]);
-  assert.strictEqual(legacyExe.name, 'fft1145-1.1.0-portable.exe');
-
-  const zipOnly = updater.findUpdateAsset([
-    { name: 'fft1145-1.0.0-win.zip', url: 'https://x/old.zip' }
-  ]);
-  assert.strictEqual(zipOnly.name, 'fft1145-1.0.0-win.zip');
-});
-
-test('checkForUpdate 发现更高版本', async () => {
-  const fetchImpl = async () => ({
-    ok: true,
-    status: 200,
-    json: async () => ({
-      tag_name: 'v1.3.0',
-      html_url: 'https://github.com/fft1145/BMCL/releases/tag/v1.3.0',
-      body: '',
-      assets: [{ name: 'fft1145-1.3.0-win.zip', browser_download_url: 'https://x/1.3.zip' }]
-    })
-  });
-  const result = await updater.checkForUpdate({ currentVersion: '1.2.0', fetchImpl });
-  assert.strictEqual(result.hasUpdate, true);
-  assert.strictEqual(result.asset.url, 'https://x/1.3.zip');
-
-  const same = await updater.checkForUpdate({ currentVersion: '1.3.0', fetchImpl });
-  assert.strictEqual(same.hasUpdate, false);
-});
-
-test('parseManifest 解析备用线路清单', () => {
-  const release = updater.parseManifest({
-    version: '2.2.6',
-    notes: 'fix login',
-    pageUrl: 'https://bmcl26.netlify.app/#download',
-    assets: [{ name: 'fft1145-portable.exe', url: 'https://x/a.exe' }]
-  });
-  assert.strictEqual(release.version, '2.2.6');
-  assert.strictEqual(release.htmlUrl, 'https://bmcl26.netlify.app/#download');
-  assert.strictEqual(updater.findUpdateAsset(release.assets).url, 'https://x/a.exe');
-});
-
-test('GitHub 直连失败时自动切换备用线路', async () => {
-  const tried = [];
-  const fetchImpl = async (url) => {
-    tried.push(url);
-    if (String(url).includes('api.github.com')) {
-      throw new Error('HTTP 403');
-    }
-    return {
-      ok: true,
-      status: 200,
-      json: async () => ({ version: '2.3.0', notes: 'mirror', assets: [] })
-    };
+test('仅检查分支 Releases，忽略草稿、旧标签、其他项目及安装版资产', async () => {
+  const tag = 'v3.1.6-bbmcl.2';
+  const name = 'BBMCL-Portable-' + tag.slice(1) + '.exe';
+  const url = 'https://github.com/W-874/BBMCL/releases/download/' + tag + '/' + name;
+  const fetchImpl = async endpoint => {
+    assert.equal(endpoint, 'https://api.github.com/repos/W-874/BBMCL/releases');
+    return Response.json([
+      { tag_name: 'v4.0.0', draft: true }, { tag_name: 'v3.1.5' }, { tag_name: 'invalid' },
+      { tag_name: tag, assets: [
+        { name: 'BBMCL-Setup-3.1.6-bbmcl.2.exe', browser_download_url: url },
+        { name, browser_download_url: 'https://example.org/' + name },
+        { name, browser_download_url: url }
+      ] }
+    ]);
   };
-  const result = await updater.checkForUpdate({ currentVersion: '2.2.6', fetchImpl });
-  assert.strictEqual(result.hasUpdate, true);
-  assert.strictEqual(result.sourceId, 'raw');
-  assert.ok(tried[0].includes('api.github.com'));
-  assert.ok(tried[1].includes('launcher-version.json'));
+  const update = await updater.checkForUpdate({ currentVersion: '3.1.6-bbmcl.1', fetchImpl });
+  assert.ok(update.hasUpdate);
+  assert.equal(update.asset.url, url);
+  assert.equal(update.release.assets.length, 1);
+  assert.equal((await updater.checkForUpdate({ currentVersion: tag, fetchImpl })).hasUpdate, false);
 });
 
-test('preferMirror 时跳过 GitHub 直连', async () => {
-  const tried = [];
-  const fetchImpl = async (url) => {
-    tried.push(url);
-    return { ok: true, status: 200, json: async () => ({ version: '2.2.6', assets: [] }) };
-  };
-  const result = await updater.checkForUpdate({ currentVersion: '2.2.6', fetchImpl, preferMirror: true });
-  assert.strictEqual(result.hasUpdate, false);
-  assert.strictEqual(result.sourceId, 'raw');
-  assert.ok(!tried.some((u) => u.includes('api.github.com')));
-});
-
-test('所有线路都失败时抛出汇总错误', async () => {
-  const fetchImpl = async () => ({ ok: false, status: 502, json: async () => ({}) });
-  await assert.rejects(
-    () => updater.checkForUpdate({ currentVersion: '1.0.0', fetchImpl }),
-    /所有更新线路都不可用/
-  );
+test('空仓库无更新，GitHub 失败不请求镜像或上游', async () => {
+  const empty = await updater.checkForUpdate({ fetchImpl: async () => Response.json([]) });
+  assert.equal(empty.hasUpdate, false);
+  let count = 0;
+  await assert.rejects(updater.checkForUpdate({ fetchImpl: async () => {
+    count++;
+    throw new Error('offline');
+  } }), /offline/);
+  assert.equal(count, 1);
 });
 
 test('validateUpdateTree 拒绝包含游戏文件的更新包', () => {
@@ -176,14 +113,6 @@ test('applyUpdateTree 正常覆盖启动器文件', async () => {
   const result = await updater.applyUpdateTree(src, appDir);
   assert.strictEqual(result.updated, 2);
   assert.strictEqual(fs.readFileSync(path.join(appDir, 'main.js'), 'utf8'), 'new');
-});
-
-test('findUpdateAsset 识别实际打包产物名 Better-MC-Launcher.exe', () => {
-  const asset = updater.findUpdateAsset([
-    { name: 'Better-MC-Launcher.exe', url: 'https://x/bmcl.exe' },
-    { name: 'source.zip', url: 'https://x/src.zip' }
-  ]);
-  assert.strictEqual(asset.name, 'Better-MC-Launcher.exe');
 });
 
 test('assetUrls 合并直链与镜像并去重', () => {
@@ -250,19 +179,9 @@ test('checkDownloadAllowed：网络异常判定为被禁止，正常响应判定
   assert.strictEqual(allowed.allowed, true);
 });
 
-test('normalizeRelease：新旧两种前端传参都能找到更新包', () => {
-  const assets = [
-    { name: 'Better-MC-Launcher.exe', size: 100, url: 'https://example.com/a.exe' }
-  ];
-  // 旧版前端只传 release，asset 需要从 assets 里重新找回
-  const legacy = updater.normalizeRelease({ version: '2.6.4', assets });
-  assert.strictEqual(legacy.asset.name, 'Better-MC-Launcher.exe');
-
-  // 新版前端传整份检查结果，asset 与 release 同级
-  const result = { hasUpdate: true, asset: assets[0], release: { version: '2.6.4', assets: [] } };
-  const modern = updater.normalizeRelease(result);
-  assert.strictEqual(modern.version, '2.6.4');
-  assert.strictEqual(modern.asset.url, 'https://example.com/a.exe');
-
-  assert.strictEqual(updater.normalizeRelease(null), null);
+test('更新包摘要错误时不落盘', async () => {
+  const asset = { url: 'https://example.org/test.exe', digest: 'sha256:bad' };
+  await assert.rejects(updater.downloadAsset(asset, 'unused', {
+    fetchImpl: async () => new Response('MZ')
+  }), /SHA-256/);
 });

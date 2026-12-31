@@ -797,10 +797,10 @@
     return result;
   }
 
-  async function checkUpdate(preferMirror) {
-    $('#updateResult').innerHTML = '<span class="tip">检查中…' + (preferMirror ? '（备用线路）' : '') + '</span>';
+  async function checkUpdate() {
+    $('#updateResult').innerHTML = '<span class="tip">检查中…' + '</span>';
     try {
-      const result = await bmcl.checkUpdate({ mirror: Boolean(preferMirror) });
+      const result = await bmcl.checkUpdate();
       state.pendingUpdate = result;
       const via = result.source ? '，线路：' + esc(result.source) : '';
       if (result.hasUpdate) {
@@ -811,7 +811,7 @@
         toast('发现新版本 ' + result.release.version, 'ok');
       } else {
         $('#btnApplyUpdate').classList.add('hidden');
-        $('#updateResult').innerHTML = '<span class="tip">已是最新版本' + (via ? '（' + esc(result.source) + '）' : '') + '</span>';
+        $('#updateResult').innerHTML = '<span class="tip">' + (result.release ? '已是最新版本' : '暂无社区版本发布') + (via ? '（' + esc(result.source) + '）' : '') + '</span>';
       }
     } catch (err) {
       $('#updateResult').innerHTML = '<span class="cause">更新检查失败：' + esc(err.message) + '</span>';
@@ -826,14 +826,14 @@
     if (box) box.classList.remove('hidden');
     setUpdateProgress({ stage: 'prepare', percent: 0, message: '准备下载…' });
     try {
-      const result = await bmcl.applyUpdate(state.pendingUpdate);
+      const result = await bmcl.applyUpdate();
       if (result.restarting) {
         setUpdateProgress({ stage: 'done', percent: 100, message: '更新完成，正在重启…' });
         toast('更新完成，启动器即将自动重启', 'ok');
         $('#updateResult').innerHTML = '<span class="tip">已下载新版（' + Math.round((result.size || 0) / 1048576) + ' MB），启动器会自动重启完成替换。</span>';
       } else if (result.redirected) {
         setUpdateProgress({ stage: 'done', percent: 100, message: '已打开发布页' });
-        toast('已打开发布页，请下载新版便携版 exe', 'ok');
+        toast('已打开发布页，请选择对应的安装包或便携版', 'ok');
       } else {
         setUpdateProgress({ stage: 'done', percent: 100, message: '更新完成' });
         toast('更新完成，重启启动器后生效', 'ok');
@@ -2760,8 +2760,7 @@
     $('#btnSaveSettings').addEventListener('click', saveSettings);
     $('#btnProbeJava').addEventListener('click', probeJava);
     $('#btnCheckNet').addEventListener('click', checkNet);
-    $('#btnCheckUpdate').addEventListener('click', () => checkUpdate(false));
-    $('#btnCheckUpdateMirror').addEventListener('click', () => checkUpdate(true));
+    $('#btnCheckUpdate').addEventListener('click', () => checkUpdate());
     $('#btnApplyUpdate').addEventListener('click', applyUpdate);
     $('#btnDiagnose').addEventListener('click', diagnoseNow);
     $('#btnRepairScan').addEventListener('click', scanRepair);
@@ -3179,9 +3178,9 @@
       $('#crashSettingsResult').innerHTML = '<span class="tip">' + esc(preflight.crash.summary) + '</span>';
     }
     if (preflight.download && !preflight.download.allowed) {
-      showBanner('检测到下载可能被禁止（网络不可用）：版本与更新下载可能失败，可在「设置 → 软件更新 → 备用线路」重试。原因：' + preflight.download.reason, 'error');
+      showBanner('检测到下载可能被禁止（网络不可用）：版本与更新下载可能失败，请检查网络。原因：' + preflight.download.reason, 'error');
       $('#netHint').textContent = '下载可能被禁止';
-      if (!preflight.update) $('#updateResult').innerHTML = '<span class="tip">网络检测未通过，可点「备用线路」再试一次。</span>';
+      if (!preflight.update) $('#updateResult').innerHTML = '<span class="tip">网络检测未通过，请稍后重试。</span>';
     }
     if (preflight.update) {
       state.pendingUpdate = preflight.update;
@@ -3191,7 +3190,7 @@
         $('#updateResult').innerHTML = '<div><b>发现新版本 ' + esc(preflight.update.release.version) + '</b>（当前 v' + esc(preflight.update.currentVersion) + '）</div>' +
           (preflight.update.release.notes ? '<div class="diag-sub">' + esc(preflight.update.release.notes).slice(0, 1000) + '</div>' : '');
       } else {
-        $('#updateResult').innerHTML = '<span class="tip">已是最新版本</span>';
+        $('#updateResult').innerHTML = preflight.update.release ? '已是最新版本' : '暂无社区版本发布';
       }
     } else if (preflight.updateError) {
       $('#updateResult').innerHTML = '<span class="cause">更新检查失败：' + esc(preflight.updateError) + '</span>';

@@ -955,43 +955,16 @@ function windowsUpdateScript(newExe, targetExe) {
   return lines.join('\r\n');
 }
 
-async function applyUpdate(release) {
-  if (!release || !release.asset) throw new Error('该版本没有可下载的更新包');
-  const asset = release.asset;
-  const isExe = /\.exe$/i.test(asset.name || '');
-  const isZip = /\.zip$/i.test(asset.name || '');
-
-  // 开发环境：直接覆盖启动器源码文件
-  if (!app.isPackaged) {
-    if (!isZip) {
-      await shell.openExternal(release.htmlUrl);
-      return { redirected: true, url: release.htmlUrl };
-    }
-    const appDir = app.getAppPath();
+async function applyUpdate() {
+  // 使用主进程重新查询的发布记录，忽略渲染进程提交的下载地址。
+  const { hasUpdate, release, asset } = await updater.checkForUpdate({ currentVersion: APP_VERSION });
+  if (!hasUpdate) throw new Error('没有可用更新');
+  const target = process.env.PORTABLE_EXECUTABLE_FILE;
+  if (app.isPackaged && process.platform === 'win32' && target && asset && asset.digest) {
     const tmpDir = path.join(userData(), 'update-tmp');
     await fsp.rm(tmpDir, { recursive: true, force: true });
     await fsp.mkdir(tmpDir, { recursive: true });
-    const zipPath = path.join(tmpDir, 'update.zip');
-    log('正在下载更新包…');
-    await updater.downloadAsset(asset, zipPath, {
-      onProgress: (p) => send('update:progress', p)
-    });
-    const extractDir = path.join(tmpDir, 'extracted');
-    await extractZip(zipPath, extractDir);
-    const result = await updater.applyUpdateTree(extractDir, appDir, {
-      onProgress: (p) => send('update:progress', Object.assign({ stage: 'apply' }, p))
-    });
-    log('启动器已更新 ' + result.updated + ' 个文件（未触碰任何游戏文件）', 'ok');
-    return { updated: result.updated };
-  }
-
-  // 便携版 exe：下载新版 → 退出 → 脚本替换 → 自动重启
-  if (isExe && process.platform === 'win32') {
-    const target = process.execPath;
-    const tmpDir = path.join(userData(), 'update-tmp');
-    await fsp.rm(tmpDir, { recursive: true, force: true });
-    await fsp.mkdir(tmpDir, { recursive: true });
-    const newExe = path.join(tmpDir, asset.name || 'BMCL-update.exe');
+    const newExe = path.join(tmpDir, asset.name);
     log('正在下载更新包（' + Math.round((Number(asset.size) || 0) / 1048576) + ' MB）…');
     const result = await updater.downloadAsset(asset, newExe, {
       onProgress: (p) => send('update:progress', p)
@@ -1010,7 +983,7 @@ async function applyUpdate(release) {
     return { restarting: true, size: result.size, url: result.url };
   }
 
-  // 其他情况（zip / 非 Windows）：引导到发布页
+  // 安装版或缺少 GitHub 摘要时打开分支发布页
   await shell.openExternal(release.htmlUrl);
   return { redirected: true, url: release.htmlUrl };
 }
@@ -1272,11 +1245,8 @@ function registerIpc() {
   });
   ipcMain.handle('crash:diagnose', () => crashGuard.diagnoseGameDir(instanceDataDir(), {}));
   ipcMain.handle('net:check', () => updater.checkDownloadAllowed({}));
-  ipcMain.handle('update:check', (e, opts) => updater.checkForUpdate({
-    currentVersion: APP_VERSION,
-    preferMirror: Boolean(opts && opts.mirror)
-  }));
-  ipcMain.handle('update:apply', (e, release) => applyUpdate(updater.normalizeRelease(release)));
+  ipcMain.handle('update:check', () => updater.checkForUpdate({ currentVersion: APP_VERSION }));
+  ipcMain.handle('update:apply', () => applyUpdate());
   ipcMain.handle('java:probe', (e, javaPath) => javaCore.probeJava(javaPath || getSettings().javaPath || 'java'));
   ipcMain.handle('repair:scan', () => repairCore.scan(repairContext()));
   ipcMain.handle('repair:run', () => {

@@ -65,8 +65,8 @@ contextBridge.exposeInMainWorld('bmcl', {
   // 崩溃 / 网络 / 更新
   diagnoseCrash: () => ipcRenderer.invoke('crash:diagnose'),
   checkNetwork: () => ipcRenderer.invoke('net:check'),
-  checkUpdate: (opts) => ipcRenderer.invoke('update:check', opts),
-  applyUpdate: (release) => ipcRenderer.invoke('update:apply', release),
+  checkUpdate: () => ipcRenderer.invoke('update:check'),
+  applyUpdate: () => ipcRenderer.invoke('update:apply'),
 
   // Java / 修复
   probeJava: (javaPath) => ipcRenderer.invoke('java:probe', javaPath),
