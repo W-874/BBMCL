@@ -72,7 +72,8 @@
       void target.offsetWidth;
       target.style.animation = '';
     }
-    if (name === 'download') {
+    if (name === 'download' && sub !== 'local') {
+      if (!$('#instancePanel').classList.contains('hidden')) showDlPanel('#mcPanel');
       if (!state.remote) loadRemoteVersions();
       refreshModsList();
     }
@@ -2301,8 +2302,11 @@
 
     // 下载页分类
     const catHandlers = {
-      mc: () => showDlPanel('#mcPanel'),
-      'mc-install': () => showDlPanel('#mcPanel'),
+      mc: () => {
+        showDlPanel('#mcPanel');
+        if (!state.remote && !$('#btnRefreshVersions').disabled) loadRemoteVersions();
+      },
+      'mc-install': () => catHandlers.mc(),
       mods: () => { showDlPanel('#modPanel'); setModType('mod'); },
       mods2: () => { showDlPanel('#modPanel'); setModType('mod'); },
       modpacks: () => { showDlPanel('#modPanel'); setModType('modpack'); },
@@ -2629,7 +2633,7 @@
     refreshBedrock();
     $('#btnStop').addEventListener('click', stopGame);
     $('#btnInstanceSelect').addEventListener('click', async () => {
-      switchPage('download');
+      switchPage('download', 'local');
       showDlPanel('#instancePanel');
       await refreshInstalled(true);
     });

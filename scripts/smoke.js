@@ -63,6 +63,11 @@ app.on('browser-window-created', (event, win) => {
       fs.writeFileSync(path.join(versionDir, 'demo.json'), JSON.stringify({ id: 'demo', type: 'release' }));
       await run('bmcl.setGameDir(' + JSON.stringify(path.join(dir, 'game')) + ')');
       assert.equal(await run('bmcl.listInstalled().then(s => s.versions[0].id)'), 'demo');
+      await run('document.querySelector("#btnInstanceSelect").click()');
+      await delay(300);
+      assert.ok(await run('document.querySelector("#instanceList [data-use=demo]").offsetWidth > 0'));
+      await run('document.querySelector("#instanceList [data-use=demo]").click()');
+      assert.equal(await run('bmcl.getSettings().then(s => s.versionId)'), 'demo');
       await run('bmcl.saveSettings({memoryMB: 3072})');
       assert.equal(await run('bmcl.getSettings().then(s => s.memoryMB)'), 3072);
       await run('bmcl.addAccount("LocalTest")');
@@ -97,6 +102,10 @@ app.on('browser-window-created', (event, win) => {
       assert.equal(fs.existsSync(imported.path), false);
       await run('document.querySelector("[data-page=fx]").click()');
       assert.equal(await run('document.querySelector(".page.active").id'), 'page-fx');
+      const providers = await run('Array.from(document.querySelectorAll("#fxAiProvider option"), o => [o.textContent, o.value])');
+      assert.ok(providers.some(([name, url]) => name === 'MiniMax' && url.includes('minimaxi.com')));
+      assert.ok(providers.some(([name, url]) => name.includes('豆包') && url.includes('volces.com')));
+      assert.ok(providers.some(([name, url]) => name === 'DeepSeek' && url.includes('deepseek.com')));
       await delay(2400);
       assert.deepEqual(attempts, []);
       assert.deepEqual(errors, []);
