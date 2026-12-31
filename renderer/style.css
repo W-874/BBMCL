@@ -81,8 +81,6 @@ body:not(.theme-bmcl) .tb-nav{
   z-index:2;
   -webkit-app-region:no-drag;
 }
-  -webkit-app-region:no-drag;
-}
 .nav-btn{
   display:flex;align-items:center;justify-content:center;gap:7px;
   padding:7px 20px;border-radius:999px;
@@ -144,7 +142,7 @@ body:not(.theme-bmcl) .tb-nav{
 .btn-danger:hover{background:#fdf0f0;border-color:#d9363e}
 .btn-sm{height:28px;padding:0 12px;font-size:12px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.hidden{display:none}
+.hidden{display:none!important}
 
 .field{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#6d757e;min-width:0}
 .field span{font-weight:600;letter-spacing:.2px}

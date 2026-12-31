@@ -66,6 +66,7 @@ let win = null;
 let splash = null;
 let splashStartedAt = 0;
 let gameProcess = null;
+let previousSession = null;
 /** 正在进行中的微软设备码登录：flowId → { deviceCode, clientId, interval, expiresAt } */
 const pendingMsFlows = new Map();
 
@@ -918,7 +919,7 @@ async function preflight() {
   const s = getSettings();
   const out = { settings: s, selfCheck: await selfCheck(), crash: null, download: null, update: null };
   if (s.crashWatch) {
-    const previous = crashGuard.detectPreviousCrash(sessionFile());
+    const previous = previousSession;
     if (previous && previous.crashed) {
       out.crash = crashGuard.diagnoseGameDir(instanceDataDir(), {});
       out.crash.launcherCrashed = true;
@@ -1016,7 +1017,6 @@ function closeSplash() {
   try { target.close(); } catch (e) { /* 忽略 */ }
 }
 
-/** 在启动画面上显示一行状态（数据迁移等耗时步骤） */
 function createWindow() {
   win = new BrowserWindow({
     width: 1180,
@@ -1953,6 +1953,7 @@ app.whenReady().then(async () => {
     catch { console.warn('旧版设置导入失败，保留原文件'); }
   }
   bedrock.initStore(app.getPath('userData'));
+  previousSession = crashGuard.detectPreviousCrash(sessionFile());
   crashGuard.markSessionStart(sessionFile(), { version: APP_VERSION });
   easytier.configure({ dir: path.join(userData(), 'EasyTier'), machineId: machineId() });
   easytier.onStatus((value) => send('online:status', value));

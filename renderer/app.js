@@ -98,7 +98,7 @@
   function setState(running, text) {
     $('#stateDot').classList.toggle('live', running);
     $('#stateText').textContent = text || (running ? '游戏运行中' : '未启动');
-    $('#btnLaunch').classList.toggle('hidden', running);
+    $('#btnLaunch').closest('.launch-split').classList.toggle('hidden', running);
     $('#btnStop').classList.toggle('hidden', !running);
     state.running = running;
   }

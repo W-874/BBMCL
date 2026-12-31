@@ -9,7 +9,8 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test",
-    "dist": "electron-builder --win portable nsis --publish never"
+    "dist": "electron-builder --win portable nsis --publish never",
+    "smoke": "electron scripts/smoke.js --disable-gpu"
   },
   "devDependencies": {
     "electron": "^33.0.0",
